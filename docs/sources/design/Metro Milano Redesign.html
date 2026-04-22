@@ -1,0 +1,2043 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Metro Milano — UI Redesign</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; overflow: hidden; background: #f0eee9; }
+    #root { height: 100%; }
+    ::-webkit-scrollbar { display: none; }
+    * { scrollbar-width: none; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+
+// DesignCanvas.jsx — Figma-ish design canvas wrapper
+// Warm gray grid bg + Sections + Artboards + PostIt notes.
+// Artboards are reorderable (grip-drag), labels/titles are inline-editable,
+// and any artboard can be opened in a fullscreen focus overlay (←/→/Esc).
+// State persists to a .design-canvas.state.json sidecar via the host
+// bridge. No assets, no deps.
+//
+// Usage:
+//   <DesignCanvas>
+//     <DCSection id="onboarding" title="Onboarding" subtitle="First-run variants">
+//       <DCArtboard id="a" label="A · Dusk" width={260} height={480}>…</DCArtboard>
+//       <DCArtboard id="b" label="B · Minimal" width={260} height={480}>…</DCArtboard>
+//     </DCSection>
+//   </DesignCanvas>
+
+const DC = {
+  bg: '#f0eee9',
+  grid: 'rgba(0,0,0,0.06)',
+  label: 'rgba(60,50,40,0.7)',
+  title: 'rgba(40,30,20,0.85)',
+  subtitle: 'rgba(60,50,40,0.6)',
+  postitBg: '#fef4a8',
+  postitText: '#5a4a2a',
+  font: '-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif',
+};
+
+// One-time CSS injection (classes are dc-prefixed so they don't collide with
+// the hosted design's own styles).
+if (typeof document !== 'undefined' && !document.getElementById('dc-styles')) {
+  const s = document.createElement('style');
+  s.id = 'dc-styles';
+  s.textContent = [
+    '.dc-editable{cursor:text;outline:none;white-space:nowrap;border-radius:3px;padding:0 2px;margin:0 -2px}',
+    '.dc-editable:focus{background:#fff;box-shadow:0 0 0 1.5px #c96442}',
+    '[data-dc-slot]{transition:transform .18s cubic-bezier(.2,.7,.3,1)}',
+    '[data-dc-slot].dc-dragging{transition:none;z-index:10;pointer-events:none}',
+    '[data-dc-slot].dc-dragging .dc-card{box-shadow:0 12px 40px rgba(0,0,0,.25),0 0 0 2px #c96442;transform:scale(1.02)}',
+    '.dc-card{transition:box-shadow .15s,transform .15s}',
+    '.dc-card *{scrollbar-width:none}',
+    '.dc-card *::-webkit-scrollbar{display:none}',
+    '.dc-labelrow{display:flex;align-items:center;gap:4px;height:24px}',
+    '.dc-grip{cursor:grab;display:flex;align-items:center;padding:5px 4px;border-radius:4px;transition:background .12s}',
+    '.dc-grip:hover{background:rgba(0,0,0,.08)}',
+    '.dc-grip:active{cursor:grabbing}',
+    '.dc-labeltext{cursor:pointer;border-radius:4px;padding:3px 6px;display:flex;align-items:center;transition:background .12s}',
+    '.dc-labeltext:hover{background:rgba(0,0,0,.05)}',
+    '.dc-expand{position:absolute;bottom:100%;right:0;margin-bottom:5px;z-index:2;opacity:0;transition:opacity .12s,background .12s;',
+    '  width:22px;height:22px;border-radius:5px;border:none;cursor:pointer;padding:0;',
+    '  background:transparent;color:rgba(60,50,40,.7);display:flex;align-items:center;justify-content:center}',
+    '.dc-expand:hover{background:rgba(0,0,0,.06);color:#2a251f}',
+    '[data-dc-slot]:hover .dc-expand{opacity:1}',
+  ].join('\n');
+  document.head.appendChild(s);
+}
+
+const DCCtx = React.createContext(null);
+
+// ─────────────────────────────────────────────────────────────
+// DesignCanvas — stateful wrapper around the pan/zoom viewport.
+// Owns runtime state (per-section order, renamed titles/labels, focused
+// artboard). Order/titles/labels persist to a .design-canvas.state.json
+// sidecar next to the HTML. Reads go via plain fetch() so the saved
+// arrangement is visible anywhere the HTML + sidecar are served together
+// (omelette preview, direct link, downloaded zip). Writes go through the
+// host's window.omelette bridge — editing requires the omelette runtime.
+// Focus is ephemeral.
+// ─────────────────────────────────────────────────────────────
+const DC_STATE_FILE = '.design-canvas.state.json';
+
+function DesignCanvas({ children, minScale, maxScale, style }) {
+  const [state, setState] = React.useState({ sections: {}, focus: null });
+  // Hold rendering until the sidecar read settles so the saved order/titles
+  // appear on first paint (no source-order flash). didRead gates writes until
+  // the read settles so the empty initial state can't clobber a slow read;
+  // skipNextWrite suppresses the one echo-write that would otherwise follow
+  // hydration.
+  const [ready, setReady] = React.useState(false);
+  const didRead = React.useRef(false);
+  const skipNextWrite = React.useRef(false);
+
+  React.useEffect(() => {
+    let off = false;
+    fetch('./' + DC_STATE_FILE)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((saved) => {
+        if (off || !saved || !saved.sections) return;
+        skipNextWrite.current = true;
+        setState((s) => ({ ...s, sections: saved.sections }));
+      })
+      .catch(() => {})
+      .finally(() => { didRead.current = true; if (!off) setReady(true); });
+    const t = setTimeout(() => { if (!off) setReady(true); }, 150);
+    return () => { off = true; clearTimeout(t); };
+  }, []);
+
+  React.useEffect(() => {
+    if (!didRead.current) return;
+    if (skipNextWrite.current) { skipNextWrite.current = false; return; }
+    const t = setTimeout(() => {
+      window.omelette?.writeFile(DC_STATE_FILE, JSON.stringify({ sections: state.sections })).catch(() => {});
+    }, 250);
+    return () => clearTimeout(t);
+  }, [state.sections]);
+
+  // Build registries synchronously from children so FocusOverlay can read
+  // them in the same render. Only direct DCSection > DCArtboard children are
+  // walked — wrapping them in other elements opts out of focus/reorder.
+  const registry = {};     // slotId -> { sectionId, artboard }
+  const sectionMeta = {};  // sectionId -> { title, subtitle, slotIds[] }
+  const sectionOrder = [];
+  React.Children.forEach(children, (sec) => {
+    if (!sec || sec.type !== DCSection) return;
+    const sid = sec.props.id ?? sec.props.title;
+    if (!sid) return;
+    sectionOrder.push(sid);
+    const persisted = state.sections[sid] || {};
+    const srcIds = [];
+    React.Children.forEach(sec.props.children, (ab) => {
+      if (!ab || ab.type !== DCArtboard) return;
+      const aid = ab.props.id ?? ab.props.label;
+      if (!aid) return;
+      registry[`${sid}/${aid}`] = { sectionId: sid, artboard: ab };
+      srcIds.push(aid);
+    });
+    const kept = (persisted.order || []).filter((k) => srcIds.includes(k));
+    sectionMeta[sid] = {
+      title: persisted.title ?? sec.props.title,
+      subtitle: sec.props.subtitle,
+      slotIds: [...kept, ...srcIds.filter((k) => !kept.includes(k))],
+    };
+  });
+
+  const api = React.useMemo(() => ({
+    state,
+    section: (id) => state.sections[id] || {},
+    patchSection: (id, p) => setState((s) => ({
+      ...s,
+      sections: { ...s.sections, [id]: { ...s.sections[id], ...(typeof p === 'function' ? p(s.sections[id] || {}) : p) } },
+    })),
+    setFocus: (slotId) => setState((s) => ({ ...s, focus: slotId })),
+  }), [state]);
+
+  // Esc exits focus; any outside pointerdown commits an in-progress rename.
+  React.useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') api.setFocus(null); };
+    const onPd = (e) => {
+      const ae = document.activeElement;
+      if (ae && ae.isContentEditable && !ae.contains(e.target)) ae.blur();
+    };
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', onPd, true);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('pointerdown', onPd, true);
+    };
+  }, [api]);
+
+  return (
+    <DCCtx.Provider value={api}>
+      <DCViewport minScale={minScale} maxScale={maxScale} style={style}>{ready && children}</DCViewport>
+      {state.focus && registry[state.focus] && (
+        <DCFocusOverlay entry={registry[state.focus]} sectionMeta={sectionMeta} sectionOrder={sectionOrder} />
+      )}
+    </DCCtx.Provider>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────
+// DCViewport — transform-based pan/zoom (internal)
+//
+// Input mapping (Figma-style):
+//   • trackpad pinch  → zoom   (ctrlKey wheel; Safari gesture* events)
+//   • trackpad scroll → pan    (two-finger)
+//   • mouse wheel     → zoom   (notched; distinguished from trackpad scroll)
+//   • middle-drag / primary-drag-on-bg → pan
+//
+// Transform state lives in a ref and is written straight to the DOM
+// (translate3d + will-change) so wheel ticks don't go through React —
+// keeps pans at 60fps on dense canvases.
+// ─────────────────────────────────────────────────────────────
+function DCViewport({ children, minScale = 0.1, maxScale = 8, style = {} }) {
+  const vpRef = React.useRef(null);
+  const worldRef = React.useRef(null);
+  const tf = React.useRef({ x: 0, y: 0, scale: 1 });
+
+  const apply = React.useCallback(() => {
+    const { x, y, scale } = tf.current;
+    const el = worldRef.current;
+    if (el) el.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${scale})`;
+  }, []);
+
+  React.useEffect(() => {
+    const vp = vpRef.current;
+    if (!vp) return;
+
+    const zoomAt = (cx, cy, factor) => {
+      const r = vp.getBoundingClientRect();
+      const px = cx - r.left, py = cy - r.top;
+      const t = tf.current;
+      const next = Math.min(maxScale, Math.max(minScale, t.scale * factor));
+      const k = next / t.scale;
+      // keep the world point under the cursor fixed
+      t.x = px - (px - t.x) * k;
+      t.y = py - (py - t.y) * k;
+      t.scale = next;
+      apply();
+    };
+
+    // Mouse-wheel vs trackpad-scroll heuristic. A physical wheel sends
+    // line-mode deltas (Firefox) or large integer pixel deltas with no X
+    // component (Chrome/Safari, typically multiples of 100/120). Trackpad
+    // two-finger scroll sends small/fractional pixel deltas, often with
+    // non-zero deltaX. ctrlKey is set by the browser for trackpad pinch.
+    const isMouseWheel = (e) =>
+      e.deltaMode !== 0 ||
+      (e.deltaX === 0 && Number.isInteger(e.deltaY) && Math.abs(e.deltaY) >= 40);
+
+    const onWheel = (e) => {
+      e.preventDefault();
+      if (isGesturing) return; // Safari: gesture* owns the pinch — discard concurrent wheels
+      if (e.ctrlKey) {
+        // trackpad pinch (or explicit ctrl+wheel)
+        zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * 0.01));
+      } else if (isMouseWheel(e)) {
+        // notched mouse wheel — fixed-ratio step per click
+        zoomAt(e.clientX, e.clientY, Math.exp(-Math.sign(e.deltaY) * 0.18));
+      } else {
+        // trackpad two-finger scroll — pan
+        tf.current.x -= e.deltaX;
+        tf.current.y -= e.deltaY;
+        apply();
+      }
+    };
+
+    // Safari sends native gesture* events for trackpad pinch with a smooth
+    // e.scale; preferring these over the ctrl+wheel fallback gives a much
+    // better feel there. No-ops on other browsers. Safari also fires
+    // ctrlKey wheel events during the same pinch — isGesturing makes
+    // onWheel drop those entirely so they neither zoom nor pan.
+    let gsBase = 1;
+    let isGesturing = false;
+    const onGestureStart = (e) => { e.preventDefault(); isGesturing = true; gsBase = tf.current.scale; };
+    const onGestureChange = (e) => {
+      e.preventDefault();
+      zoomAt(e.clientX, e.clientY, (gsBase * e.scale) / tf.current.scale);
+    };
+    const onGestureEnd = (e) => { e.preventDefault(); isGesturing = false; };
+
+    // Drag-pan: middle button anywhere, or primary button on canvas
+    // background (anything that isn't an artboard or an inline editor).
+    let drag = null;
+    const onPointerDown = (e) => {
+      const onBg = !e.target.closest('[data-dc-slot], .dc-editable');
+      if (!(e.button === 1 || (e.button === 0 && onBg))) return;
+      e.preventDefault();
+      vp.setPointerCapture(e.pointerId);
+      drag = { id: e.pointerId, lx: e.clientX, ly: e.clientY };
+      vp.style.cursor = 'grabbing';
+    };
+    const onPointerMove = (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      tf.current.x += e.clientX - drag.lx;
+      tf.current.y += e.clientY - drag.ly;
+      drag.lx = e.clientX; drag.ly = e.clientY;
+      apply();
+    };
+    const onPointerUp = (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      vp.releasePointerCapture(e.pointerId);
+      drag = null;
+      vp.style.cursor = '';
+    };
+
+    vp.addEventListener('wheel', onWheel, { passive: false });
+    vp.addEventListener('gesturestart', onGestureStart, { passive: false });
+    vp.addEventListener('gesturechange', onGestureChange, { passive: false });
+    vp.addEventListener('gestureend', onGestureEnd, { passive: false });
+    vp.addEventListener('pointerdown', onPointerDown);
+    vp.addEventListener('pointermove', onPointerMove);
+    vp.addEventListener('pointerup', onPointerUp);
+    vp.addEventListener('pointercancel', onPointerUp);
+    return () => {
+      vp.removeEventListener('wheel', onWheel);
+      vp.removeEventListener('gesturestart', onGestureStart);
+      vp.removeEventListener('gesturechange', onGestureChange);
+      vp.removeEventListener('gestureend', onGestureEnd);
+      vp.removeEventListener('pointerdown', onPointerDown);
+      vp.removeEventListener('pointermove', onPointerMove);
+      vp.removeEventListener('pointerup', onPointerUp);
+      vp.removeEventListener('pointercancel', onPointerUp);
+    };
+  }, [apply, minScale, maxScale]);
+
+  const gridSvg = `url("data:image/svg+xml,%3Csvg width='120' height='120' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M120 0H0v120' fill='none' stroke='${encodeURIComponent(DC.grid)}' stroke-width='1'/%3E%3C/svg%3E")`;
+  return (
+    <div
+      ref={vpRef}
+      className="design-canvas"
+      style={{
+        height: '100vh', width: '100vw',
+        background: DC.bg,
+        overflow: 'hidden',
+        overscrollBehavior: 'none',
+        touchAction: 'none',
+        position: 'relative',
+        fontFamily: DC.font,
+        boxSizing: 'border-box',
+        ...style,
+      }}
+    >
+      <div
+        ref={worldRef}
+        style={{
+          position: 'absolute', top: 0, left: 0,
+          transformOrigin: '0 0',
+          willChange: 'transform',
+          width: 'max-content', minWidth: '100%',
+          minHeight: '100%',
+          padding: '60px 0 80px',
+        }}
+      >
+        <div style={{ position: 'absolute', inset: -6000, backgroundImage: gridSvg, backgroundSize: '120px 120px', pointerEvents: 'none', zIndex: -1 }} />
+        {children}
+      </div>
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────
+// DCSection — editable title + h-row of artboards in persisted order
+// ─────────────────────────────────────────────────────────────
+function DCSection({ id, title, subtitle, children, gap = 48 }) {
+  const ctx = React.useContext(DCCtx);
+  const sid = id ?? title;
+  const all = React.Children.toArray(children);
+  const artboards = all.filter((c) => c && c.type === DCArtboard);
+  const rest = all.filter((c) => !(c && c.type === DCArtboard));
+  const srcOrder = artboards.map((a) => a.props.id ?? a.props.label);
+  const sec = (ctx && sid && ctx.section(sid)) || {};
+
+  const order = React.useMemo(() => {
+    const kept = (sec.order || []).filter((k) => srcOrder.includes(k));
+    return [...kept, ...srcOrder.filter((k) => !kept.includes(k))];
+  }, [sec.order, srcOrder.join('|')]);
+
+  const byId = Object.fromEntries(artboards.map((a) => [a.props.id ?? a.props.label, a]));
+
+  return (
+    <div data-dc-section={sid} style={{ marginBottom: 80, position: 'relative' }}>
+      <div style={{ padding: '0 60px 56px' }}>
+        <DCEditable tag="div" value={sec.title ?? title}
+          onChange={(v) => ctx && sid && ctx.patchSection(sid, { title: v })}
+          style={{ fontSize: 28, fontWeight: 600, color: DC.title, letterSpacing: -0.4, marginBottom: 6, display: 'inline-block' }} />
+        {subtitle && <div style={{ fontSize: 16, color: DC.subtitle }}>{subtitle}</div>}
+      </div>
+      <div style={{ display: 'flex', gap, padding: '0 60px', alignItems: 'flex-start', width: 'max-content' }}>
+        {order.map((k) => (
+          <DCArtboardFrame key={k} sectionId={sid} artboard={byId[k]} order={order}
+            label={(sec.labels || {})[k] ?? byId[k].props.label}
+            onRename={(v) => ctx && ctx.patchSection(sid, (x) => ({ labels: { ...x.labels, [k]: v } }))}
+            onReorder={(next) => ctx && ctx.patchSection(sid, { order: next })}
+            onFocus={() => ctx && ctx.setFocus(`${sid}/${k}`)} />
+        ))}
+      </div>
+      {rest}
+    </div>
+  );
+}
+
+// DCArtboard — marker; rendered by DCArtboardFrame via DCSection.
+function DCArtboard() { return null; }
+
+function DCArtboardFrame({ sectionId, artboard, label, order, onRename, onReorder, onFocus }) {
+  const { id: rawId, label: rawLabel, width = 260, height = 480, children, style = {} } = artboard.props;
+  const id = rawId ?? rawLabel;
+  const ref = React.useRef(null);
+
+  // Live drag-reorder: dragged card sticks to cursor; siblings slide into
+  // their would-be slots in real time via transforms. DOM order only
+  // changes on drop.
+  const onGripDown = (e) => {
+    e.preventDefault(); e.stopPropagation();
+    const me = ref.current;
+    // translateX is applied in local (pre-scale) space but pointer deltas and
+    // getBoundingClientRect().left are screen-space — divide by the viewport's
+    // current scale so the dragged card tracks the cursor at any zoom level.
+    const scale = me.getBoundingClientRect().width / me.offsetWidth || 1;
+    const peers = Array.from(document.querySelectorAll(`[data-dc-section="${sectionId}"] [data-dc-slot]`));
+    const homes = peers.map((el) => ({ el, id: el.dataset.dcSlot, x: el.getBoundingClientRect().left }));
+    const slotXs = homes.map((h) => h.x);
+    const startIdx = order.indexOf(id);
+    const startX = e.clientX;
+    let liveOrder = order.slice();
+    me.classList.add('dc-dragging');
+
+    const layout = () => {
+      for (const h of homes) {
+        if (h.id === id) continue;
+        const slot = liveOrder.indexOf(h.id);
+        h.el.style.transform = `translateX(${(slotXs[slot] - h.x) / scale}px)`;
+      }
+    };
+
+    const move = (ev) => {
+      const dx = ev.clientX - startX;
+      me.style.transform = `translateX(${dx / scale}px)`;
+      const cur = homes[startIdx].x + dx;
+      let nearest = 0, best = Infinity;
+      for (let i = 0; i < slotXs.length; i++) {
+        const d = Math.abs(slotXs[i] - cur);
+        if (d < best) { best = d; nearest = i; }
+      }
+      if (liveOrder.indexOf(id) !== nearest) {
+        liveOrder = order.filter((k) => k !== id);
+        liveOrder.splice(nearest, 0, id);
+        layout();
+      }
+    };
+
+    const up = () => {
+      document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointerup', up);
+      const finalSlot = liveOrder.indexOf(id);
+      me.classList.remove('dc-dragging');
+      me.style.transform = `translateX(${(slotXs[finalSlot] - homes[startIdx].x) / scale}px)`;
+      // After the settle transition, kill transitions + clear transforms +
+      // commit the reorder in the same frame so there's no visual snap-back.
+      setTimeout(() => {
+        for (const h of homes) { h.el.style.transition = 'none'; h.el.style.transform = ''; }
+        if (liveOrder.join('|') !== order.join('|')) onReorder(liveOrder);
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          for (const h of homes) h.el.style.transition = '';
+        }));
+      }, 180);
+    };
+    document.addEventListener('pointermove', move);
+    document.addEventListener('pointerup', up);
+  };
+
+  return (
+    <div ref={ref} data-dc-slot={id} style={{ position: 'relative', flexShrink: 0 }}>
+      <div className="dc-labelrow" style={{ position: 'absolute', bottom: '100%', left: -4, marginBottom: 4, color: DC.label }}>
+        <div className="dc-grip" onPointerDown={onGripDown} title="Drag to reorder">
+          <svg width="9" height="13" viewBox="0 0 9 13" fill="currentColor"><circle cx="2" cy="2" r="1.1"/><circle cx="7" cy="2" r="1.1"/><circle cx="2" cy="6.5" r="1.1"/><circle cx="7" cy="6.5" r="1.1"/><circle cx="2" cy="11" r="1.1"/><circle cx="7" cy="11" r="1.1"/></svg>
+        </div>
+        <div className="dc-labeltext" onClick={onFocus} title="Click to focus">
+          <DCEditable value={label} onChange={onRename} onClick={(e) => e.stopPropagation()}
+            style={{ fontSize: 15, fontWeight: 500, color: DC.label, lineHeight: 1 }} />
+        </div>
+      </div>
+      <button className="dc-expand" onClick={onFocus} onPointerDown={(e) => e.stopPropagation()} title="Focus">
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="M7 1h4v4M5 11H1V7M11 1L7.5 4.5M1 11l3.5-3.5"/></svg>
+      </button>
+      <div className="dc-card"
+        style={{ borderRadius: 2, boxShadow: '0 1px 3px rgba(0,0,0,.08),0 4px 16px rgba(0,0,0,.06)', overflow: 'hidden', width, height, background: '#fff', ...style }}>
+        {children || <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#bbb', fontSize: 13, fontFamily: DC.font }}>{id}</div>}
+      </div>
+    </div>
+  );
+}
+
+// Inline rename — commits on blur or Enter.
+function DCEditable({ value, onChange, style, tag = 'span', onClick }) {
+  const T = tag;
+  return (
+    <T className="dc-editable" contentEditable suppressContentEditableWarning
+      onClick={onClick}
+      onPointerDown={(e) => e.stopPropagation()}
+      onBlur={(e) => onChange && onChange(e.currentTarget.textContent)}
+      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }}
+      style={style}>{value}</T>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────
+// Focus mode — overlay one artboard; ←/→ within section, ↑/↓ across
+// sections, Esc or backdrop click to exit.
+// ─────────────────────────────────────────────────────────────
+function DCFocusOverlay({ entry, sectionMeta, sectionOrder }) {
+  const ctx = React.useContext(DCCtx);
+  const { sectionId, artboard } = entry;
+  const sec = ctx.section(sectionId);
+  const meta = sectionMeta[sectionId];
+  const peers = meta.slotIds;
+  const aid = artboard.props.id ?? artboard.props.label;
+  const idx = peers.indexOf(aid);
+  const secIdx = sectionOrder.indexOf(sectionId);
+
+  const go = (d) => { const n = peers[(idx + d + peers.length) % peers.length]; if (n) ctx.setFocus(`${sectionId}/${n}`); };
+  const goSection = (d) => {
+    const ns = sectionOrder[(secIdx + d + sectionOrder.length) % sectionOrder.length];
+    const first = sectionMeta[ns] && sectionMeta[ns].slotIds[0];
+    if (first) ctx.setFocus(`${ns}/${first}`);
+  };
+
+  React.useEffect(() => {
+    const k = (e) => {
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowUp') { e.preventDefault(); goSection(-1); }
+      if (e.key === 'ArrowDown') { e.preventDefault(); goSection(1); }
+    };
+    document.addEventListener('keydown', k);
+    return () => document.removeEventListener('keydown', k);
+  });
+
+  const { width = 260, height = 480, children } = artboard.props;
+  const [vp, setVp] = React.useState({ w: window.innerWidth, h: window.innerHeight });
+  React.useEffect(() => { const r = () => setVp({ w: window.innerWidth, h: window.innerHeight }); window.addEventListener('resize', r); return () => window.removeEventListener('resize', r); }, []);
+  const scale = Math.max(0.1, Math.min((vp.w - 200) / width, (vp.h - 260) / height, 2));
+
+  const [ddOpen, setDd] = React.useState(false);
+  const Arrow = ({ dir, onClick }) => (
+    <button onClick={(e) => { e.stopPropagation(); onClick(); }}
+      style={{ position: 'absolute', top: '50%', [dir]: 28, transform: 'translateY(-50%)',
+        border: 'none', background: 'rgba(255,255,255,.08)', color: 'rgba(255,255,255,.9)',
+        width: 44, height: 44, borderRadius: 22, fontSize: 18, cursor: 'pointer',
+        display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'background .15s' }}
+      onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,.18)')}
+      onMouseLeave={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,.08)')}>
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+        <path d={dir === 'left' ? 'M11 3L5 9l6 6' : 'M7 3l6 6-6 6'} /></svg>
+    </button>
+  );
+
+  // Portal to body so position:fixed is the real viewport regardless of any
+  // transform on DesignCanvas's ancestors (including the canvas zoom itself).
+  return ReactDOM.createPortal(
+    <div onClick={() => ctx.setFocus(null)}
+      onWheel={(e) => e.preventDefault()}
+      style={{ position: 'fixed', inset: 0, zIndex: 100, background: 'rgba(24,20,16,.6)', backdropFilter: 'blur(14px)',
+        fontFamily: DC.font, color: '#fff' }}>
+
+      {/* top bar: section dropdown (left) · close (right) */}
+      <div onClick={(e) => e.stopPropagation()}
+        style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 72, display: 'flex', alignItems: 'flex-start', padding: '16px 20px 0', gap: 16 }}>
+        <div style={{ position: 'relative' }}>
+          <button onClick={() => setDd((o) => !o)}
+            style={{ border: 'none', background: 'transparent', color: '#fff', cursor: 'pointer', padding: '6px 8px',
+              borderRadius: 6, textAlign: 'left', fontFamily: 'inherit' }}>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <span style={{ fontSize: 18, fontWeight: 600, letterSpacing: -0.3 }}>{meta.title}</span>
+              <svg width="11" height="11" viewBox="0 0 11 11" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" style={{ opacity: .7 }}><path d="M2 4l3.5 3.5L9 4"/></svg>
+            </span>
+            {meta.subtitle && <span style={{ display: 'block', fontSize: 13, opacity: .6, fontWeight: 400, marginTop: 2 }}>{meta.subtitle}</span>}
+          </button>
+          {ddOpen && (
+            <div style={{ position: 'absolute', top: '100%', left: 0, marginTop: 4, background: '#2a251f', borderRadius: 8,
+              boxShadow: '0 8px 32px rgba(0,0,0,.4)', padding: 4, minWidth: 200, zIndex: 10 }}>
+              {sectionOrder.map((sid) => (
+                <button key={sid} onClick={() => { setDd(false); const f = sectionMeta[sid].slotIds[0]; if (f) ctx.setFocus(`${sid}/${f}`); }}
+                  style={{ display: 'block', width: '100%', textAlign: 'left', border: 'none', cursor: 'pointer',
+                    background: sid === sectionId ? 'rgba(255,255,255,.1)' : 'transparent', color: '#fff',
+                    padding: '8px 12px', borderRadius: 5, fontSize: 14, fontWeight: sid === sectionId ? 600 : 400, fontFamily: 'inherit' }}>
+                  {sectionMeta[sid].title}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        <div style={{ flex: 1 }} />
+        <button onClick={() => ctx.setFocus(null)}
+          onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,.12)')}
+          onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
+          style={{ border: 'none', background: 'transparent', color: 'rgba(255,255,255,.7)', width: 32, height: 32,
+            borderRadius: 16, fontSize: 20, cursor: 'pointer', lineHeight: 1, transition: 'background .12s' }}>×</button>
+      </div>
+
+      {/* card centered, label + index below — only the card itself stops
+          propagation so any backdrop click (including the margins around
+          the card) exits focus */}
+      <div
+        style={{ position: 'absolute', top: 64, bottom: 56, left: 100, right: 100, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
+        <div onClick={(e) => e.stopPropagation()} style={{ width: width * scale, height: height * scale, position: 'relative' }}>
+          <div style={{ width, height, transform: `scale(${scale})`, transformOrigin: 'top left', background: '#fff', borderRadius: 2, overflow: 'hidden',
+            boxShadow: '0 20px 80px rgba(0,0,0,.4)' }}>
+            {children || <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#bbb' }}>{aid}</div>}
+          </div>
+        </div>
+        <div onClick={(e) => e.stopPropagation()} style={{ fontSize: 14, fontWeight: 500, opacity: .85, textAlign: 'center' }}>
+          {(sec.labels || {})[aid] ?? artboard.props.label}
+          <span style={{ opacity: .5, marginLeft: 10, fontVariantNumeric: 'tabular-nums' }}>{idx + 1} / {peers.length}</span>
+        </div>
+      </div>
+
+      <Arrow dir="left" onClick={() => go(-1)} />
+      <Arrow dir="right" onClick={() => go(1)} />
+
+      {/* dots */}
+      <div onClick={(e) => e.stopPropagation()}
+        style={{ position: 'absolute', bottom: 20, left: '50%', transform: 'translateX(-50%)', display: 'flex', gap: 8 }}>
+        {peers.map((p, i) => (
+          <button key={p} onClick={() => ctx.setFocus(`${sectionId}/${p}`)}
+            style={{ border: 'none', padding: 0, cursor: 'pointer', width: 6, height: 6, borderRadius: 3,
+              background: i === idx ? '#fff' : 'rgba(255,255,255,.3)' }} />
+        ))}
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+// ─────────────────────────────────────────────────────────────
+// Post-it — absolute-positioned sticky note
+// ─────────────────────────────────────────────────────────────
+function DCPostIt({ children, top, left, right, bottom, rotate = -2, width = 180 }) {
+  return (
+    <div style={{
+      position: 'absolute', top, left, right, bottom, width,
+      background: DC.postitBg, padding: '14px 16px',
+      fontFamily: '"Comic Sans MS", "Marker Felt", "Segoe Print", cursive',
+      fontSize: 14, lineHeight: 1.4, color: DC.postitText,
+      boxShadow: '0 2px 8px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.08)',
+      transform: `rotate(${rotate}deg)`,
+      zIndex: 5,
+    }}>{children}</div>
+  );
+}
+
+Object.assign(window, { DesignCanvas, DCSection, DCArtboard, DCPostIt });
+
+
+</script>
+
+  <script type="text/babel">
+// mm-tokens.jsx — Metro Milano · Design tokens + shared components
+
+const MM = {
+  bg:         '#0C0E1A',
+  surface:    '#141622',
+  surfaceEl:  '#1C1F30',
+  surfaceHi:  '#252840',
+  border:     'rgba(255,255,255,0.07)',
+  borderMed:  'rgba(255,255,255,0.13)',
+  tp:         '#EEF0FA',
+  ts:         '#8890B0',
+  tt:         '#555A75',
+  m1: '#E2001A', m2: '#008836', m3: '#F5C300', m4: '#1566B2', m5: '#8B46B8',
+  ok:  '#22C55E',
+  err: '#EF4444',
+  warn:'#F59E0B',
+  font: "'Space Grotesk', system-ui, sans-serif",
+};
+
+const LINE_BG   = {m1:MM.m1, m2:MM.m2, m3:MM.m3, m4:MM.m4, m5:MM.m5};
+const LINE_TX   = {m3:'#0C0E1A'};
+const LINE_LBL  = {m1:'M1', m2:'M2', m3:'M3', m4:'M4', m5:'M5'};
+const LINE_NAME = {m1:'Linea 1', m2:'Linea 2', m3:'Linea 3', m4:'Linea 4', m5:'Linea 5'};
+
+// ── LineBadge ──────────────────────────────────────────────────────────────
+const MMBadge = ({line, size='md'}) => {
+  const dim = {sm:22, md:28, lg:36}[size]||28;
+  const fs  = {sm:9,  md:11, lg:14}[size]||11;
+  return (
+    <div style={{
+      width:dim, height:dim, borderRadius:dim/2,
+      background: LINE_BG[line]||'#555',
+      color: LINE_TX[line]||'#fff',
+      fontSize:fs, fontWeight:700,
+      display:'flex', alignItems:'center', justifyContent:'center',
+      flexShrink:0, fontFamily:MM.font, letterSpacing:0.2,
+    }}>{LINE_LBL[line]}</div>
+  );
+};
+
+// ── Chip ───────────────────────────────────────────────────────────────────
+const MMChip = ({label, active, line, small}) => {
+  const activeBg = line ? LINE_BG[line] : MM.tp;
+  const activeTx = line ? (LINE_TX[line]||'#fff') : MM.bg;
+  return (
+    <div style={{
+      height: small?30:36, padding: small?'0 12px':'0 16px',
+      borderRadius:100,
+      background: active ? activeBg : MM.surfaceEl,
+      color: active ? activeTx : MM.ts,
+      border: `1px solid ${active?'transparent':MM.border}`,
+      fontSize: small?12:13, fontWeight:600, fontFamily:MM.font,
+      display:'flex', alignItems:'center', justifyContent:'center',
+      whiteSpace:'nowrap', flexShrink:0, cursor:'pointer',
+    }}>{label}</div>
+  );
+};
+
+// ── Bottom Nav ─────────────────────────────────────────────────────────────
+const HomeIco  = ({c}) => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>;
+const MapIco   = ({c}) => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>;
+const LineIco  = ({c}) => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="2" strokeLinecap="round"><circle cx="5" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="12" r="2"/><path d="M5 7v10M5 19l7.5-7M19 12l-7.5-7"/></svg>;
+const StopIco  = ({c}) => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>;
+const LearnIco = ({c}) => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"/><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/></svg>;
+
+const NAV = [
+  {id:'home',    lbl:'Home',    Ico:HomeIco},
+  {id:'mappa',   lbl:'Mappa',   Ico:MapIco},
+  {id:'linee',   lbl:'Linee',   Ico:LineIco},
+  {id:'fermate', lbl:'Fermate', Ico:StopIco},
+  {id:'impara',  lbl:'Impara',  Ico:LearnIco},
+];
+
+const MMNav = ({active}) => (
+  <div style={{
+    position:'absolute', bottom:0, left:0, right:0, height:80,
+    background:MM.surface,
+    borderTop:`1px solid ${MM.border}`,
+    display:'flex', alignItems:'flex-start', paddingTop:8,
+    fontFamily:MM.font,
+  }}>
+    {NAV.map(({id,lbl,Ico}) => {
+      const on = active===id;
+      return (
+        <div key={id} style={{
+          flex:1, display:'flex', flexDirection:'column', alignItems:'center', gap:3,
+          color: on ? MM.tp : MM.tt, paddingTop:2,
+        }}>
+          <Ico c={on?MM.tp:MM.tt}/>
+          <span style={{fontSize:10, fontWeight:on?600:400, letterSpacing:0.3}}>{lbl}</span>
+          {on && <div style={{width:18,height:2,borderRadius:1,background:MM.tp,marginTop:1}}/>}
+        </div>
+      );
+    })}
+  </div>
+);
+
+// ── Status bar ─────────────────────────────────────────────────────────────
+const MMStatusBar = ({light}) => {
+  const c = light ? '#0C0E1A' : MM.tp;
+  return (
+    <div style={{
+      height:44, display:'flex', alignItems:'center',
+      justifyContent:'space-between', padding:'0 22px', flexShrink:0,
+    }}>
+      <span style={{fontSize:14, fontWeight:700, color:c, fontFamily:MM.font}}>9:41</span>
+      <div style={{display:'flex', gap:5, alignItems:'center'}}>
+        <svg width="17" height="12" viewBox="0 0 17 12" fill={c} opacity="0.9">
+          <rect x="0" y="5" width="3" height="7" rx="0.8"/>
+          <rect x="4.5" y="3" width="3" height="9" rx="0.8"/>
+          <rect x="9" y="1" width="3" height="11" rx="0.8"/>
+          <rect x="13.5" y="0" width="3" height="12" rx="0.8" opacity="0.3"/>
+        </svg>
+        <svg width="16" height="12" viewBox="0 0 16 12" fill="none" stroke={c} strokeWidth="1.5" strokeOpacity="0.9">
+          <path d="M0.5 3.5C3.2 0.8 12.8 0.8 15.5 3.5" strokeLinecap="round"/>
+          <path d="M3 6C4.9 4 11.1 4 13 6" strokeLinecap="round"/>
+          <path d="M5.5 8.5C6.7 7 9.3 7 10.5 8.5" strokeLinecap="round"/>
+          <circle cx="8" cy="11" r="1" fill={c} stroke="none"/>
+        </svg>
+        <svg width="25" height="12" viewBox="0 0 25 12" fill="none">
+          <rect x="0.5" y="0.5" width="21" height="11" rx="3" stroke={c} strokeOpacity="0.4"/>
+          <rect x="22.5" y="3.5" width="2" height="5" rx="1" fill={c} fillOpacity="0.4"/>
+          <rect x="1.5" y="1.5" width="17" height="9" rx="2" fill={c}/>
+        </svg>
+      </div>
+    </div>
+  );
+};
+
+// ── Screen shell ───────────────────────────────────────────────────────────
+const MMScreen = ({children, nav, bg}) => (
+  <div style={{
+    width:390, height:844, background:bg||MM.bg,
+    fontFamily:MM.font, color:MM.tp,
+    position:'relative', overflow:'hidden',
+  }}>
+    <div style={{position:'absolute', top:0, left:0, right:0, bottom:80, overflowY:'auto', overflowX:'hidden'}}>
+      {children}
+    </div>
+    <MMNav active={nav}/>
+  </div>
+);
+
+// ── Lang toggle ────────────────────────────────────────────────────────────
+const MMLang = ({light}) => (
+  <div style={{
+    display:'flex', gap:4, padding:'4px 5px',
+    background: light ? 'rgba(0,0,0,0.08)' : MM.surfaceEl,
+    borderRadius:10,
+    border:`1px solid ${light?'rgba(0,0,0,0.1)':MM.border}`,
+  }}>
+    {['IT','EN'].map((l,i) => (
+      <div key={l} style={{
+        padding:'4px 8px', borderRadius:7, fontSize:12, fontWeight:700,
+        background: i===0 ? (light?'#fff':MM.surfaceHi) : 'transparent',
+        color: i===0 ? (light?MM.bg:MM.tp) : (light?'rgba(0,0,0,0.4)':MM.tt),
+        fontFamily:MM.font,
+      }}>{l}</div>
+    ))}
+  </div>
+);
+
+// ── Divider ────────────────────────────────────────────────────────────────
+const MMDivider = () => (
+  <div style={{height:1, background:MM.border, margin:'0 20px'}}/>
+);
+
+// ── Section label ──────────────────────────────────────────────────────────
+const MMSectionLabel = ({children}) => (
+  <div style={{
+    fontSize:11, fontWeight:700, letterSpacing:1.2,
+    color:MM.tt, textTransform:'uppercase',
+    padding:'20px 20px 10px', fontFamily:MM.font,
+  }}>{children}</div>
+);
+
+Object.assign(window, {
+  MM, LINE_BG, LINE_TX, LINE_LBL, LINE_NAME,
+  MMBadge, MMChip, MMNav, MMStatusBar, MMScreen, MMLang, MMDivider, MMSectionLabel,
+});
+
+</script>
+
+  <script type="text/babel">
+// mm-screens.jsx — Metro Milano · All app screens
+
+// ─────────────────────────────────────────────────────────────
+// HOME SCREEN
+// ─────────────────────────────────────────────────────────────
+const HomeScreen = () => {
+  const cards = [
+    { id:'mappa',    label:'Mappa',    desc:'Esplora lo schema delle linee',       color:'#B8001A', color2:'#8A0012', icon: <MapSvg/> },
+    { id:'linee',    label:'Linee',    desc:'Studia percorsi e fermate',           color:'#007030', color2:'#004D20', icon: <LineSvg/> },
+    { id:'fermate',  label:'Fermate',  desc:'Cerca una fermata',                   color:'#1255A0', color2:'#0C3D78', icon: <StopSvg/> },
+    { id:'impara',   label:'Impara',   desc:'Quiz e percorsi guidati',             color:'#7038A0', color2:'#502878', icon: <LearnSvg/> },
+    { id:'percorso', label:'Percorso', desc:'Trova il tragitto da A a B',          color:'#C07A00', color2:'#8A5500', icon: <RouteSvg/> },
+  ];
+
+  return (
+    <MMScreen nav="home">
+      <MMStatusBar/>
+      {/* Header */}
+      <div style={{padding:'8px 22px 0', display:'flex', justifyContent:'space-between', alignItems:'flex-start'}}>
+        <div>
+          <div style={{fontSize:34, fontWeight:700, letterSpacing:-1, lineHeight:1.1, color:MM.tp}}>
+            Metro Milano
+          </div>
+          <div style={{display:'flex', gap:5, marginTop:8}}>
+            {['m1','m2','m3','m4','m5'].map(l => (
+              <div key={l} style={{width:28, height:4, borderRadius:2, background:LINE_BG[l]}}/>
+            ))}
+          </div>
+          <div style={{fontSize:14, color:MM.ts, marginTop:10, fontWeight:400}}>
+            Impara la metropolitana,<br/>fermata per fermata.
+          </div>
+        </div>
+        <MMLang/>
+      </div>
+
+      {/* Cards grid */}
+      <div style={{padding:'24px 16px 0', display:'grid', gridTemplateColumns:'1fr 1fr', gap:12}}>
+        {cards.slice(0,4).map(card => (
+          <HomeCard key={card.id} {...card}/>
+        ))}
+      </div>
+      <div style={{padding:'0 16px 24px', marginTop:12}}>
+        <HomeCard {...cards[4]} wide/>
+      </div>
+    </MMScreen>
+  );
+};
+
+function HomeCard({label, desc, color, color2, icon, wide}) {
+  return (
+    <div style={{
+      background:`linear-gradient(135deg, ${color} 0%, ${color2} 100%)`,
+      borderRadius:20, padding:'20px 18px 18px',
+      position:'relative', overflow:'hidden',
+      ...(wide ? {display:'flex', alignItems:'center', gap:16, padding:'18px 22px'} : {}),
+    }}>
+      {/* Subtle circle decoration */}
+      <div style={{
+        position:'absolute', right:-20, top:-20,
+        width:90, height:90, borderRadius:45,
+        background:'rgba(255,255,255,0.08)',
+        ...(wide ? {right:-10, top:'50%', transform:'translateY(-50%)'} : {}),
+      }}/>
+      <div style={{
+        position:'absolute', right:20, top:14,
+        opacity:0.18,
+      }}>{icon}</div>
+      <div style={{flex:1}}>
+        <div style={{fontSize:22, fontWeight:700, color:'#fff', letterSpacing:-0.5}}>{label}</div>
+        <div style={{fontSize:12, color:'rgba(255,255,255,0.72)', marginTop:5, lineHeight:1.4}}>{desc}</div>
+      </div>
+      {wide && <div style={{opacity:0.3}}>{icon}</div>}
+    </div>
+  );
+}
+
+function MapSvg()   { return <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="1.8"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>; }
+function LineSvg()  { return <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="1.8"><circle cx="5" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="12" r="2.5"/><path d="M5 7.5v9M5 19l9-7M19 12L10 5"/></svg>; }
+function StopSvg()  { return <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="1.8"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>; }
+function LearnSvg() { return <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="1.8"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"/><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/></svg>; }
+function RouteSvg() { return <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="1.8"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M6 8.5C6 12 10 12 12 12s6 0 6 3.5"/></svg>; }
+
+// ─────────────────────────────────────────────────────────────
+// MAPPA SCREEN
+// ─────────────────────────────────────────────────────────────
+const MappaScreen = () => {
+  return (
+    <MMScreen nav="mappa">
+      <MMStatusBar/>
+      <div style={{padding:'4px 22px 0', display:'flex', justifyContent:'space-between', alignItems:'center'}}>
+        <div>
+          <div style={{fontSize:28, fontWeight:700, letterSpacing:-0.8}}>Mappa</div>
+          <div style={{fontSize:13, color:MM.ts, marginTop:3}}>Tocca una fermata per i dettagli</div>
+        </div>
+        <MMLang/>
+      </div>
+
+      {/* Line filters */}
+      <div style={{
+        display:'flex', gap:8, padding:'16px 22px',
+        overflowX:'auto', scrollbarWidth:'none',
+      }}>
+        <MMChip label="Tutte" active/>
+        {['m1','m2','m3','m4','m5'].map(l => (
+          <div key={l} style={{
+            height:36, minWidth:52, borderRadius:100,
+            background:LINE_BG[l], display:'flex',
+            alignItems:'center', justifyContent:'center',
+            fontSize:13, fontWeight:700,
+            color:LINE_TX[l]||'#fff', cursor:'pointer', flexShrink:0,
+          }}>{LINE_LBL[l]}</div>
+        ))}
+      </div>
+
+      {/* Map area */}
+      <div style={{
+        margin:'0 16px', borderRadius:20,
+        background:MM.surface,
+        border:`1px solid ${MM.border}`,
+        overflow:'hidden',
+        height:520,
+        display:'flex', alignItems:'center', justifyContent:'center',
+        position:'relative',
+      }}>
+        <MetroMapSVG/>
+        {/* Tap hint */}
+        <div style={{
+          position:'absolute', bottom:14, left:'50%', transform:'translateX(-50%)',
+          background:'rgba(12,14,26,0.85)', backdropFilter:'blur(8px)',
+          padding:'6px 14px', borderRadius:20,
+          fontSize:12, color:MM.ts, whiteSpace:'nowrap',
+          border:`1px solid ${MM.border}`,
+        }}>Scorri per esplorare · Tocca per i dettagli</div>
+      </div>
+    </MMScreen>
+  );
+};
+
+function MetroMapSVG() {
+  // Schematic metro map — simplified but topologically accurate
+  const sw = 5, sw2 = 4; // stroke widths
+
+  // Interchange stations
+  const nodes = {
+    duomo:    [170, 168],
+    cadorna:  [112, 168],
+    loreto:   [222, 148],
+    garibaldi:[152, 130],
+    centrale: [196, 138],
+    zara:     [170, 100],
+    lotto:    [68,  162],
+  };
+
+  const stationDot = (x, y, interchange, label, labelPos='right') => {
+    const r = interchange ? 7 : 4;
+    const lx = labelPos==='right' ? x+10 : labelPos==='left' ? x-10 : x;
+    const ly = labelPos==='top' ? y-12 : labelPos==='bottom' ? y+14 : y+1;
+    const ta = labelPos==='left' ? 'end' : labelPos==='right' ? 'start' : 'middle';
+    return (
+      <g key={`${x}${y}`}>
+        {interchange && <circle cx={x} cy={y} r={r+2} fill={MM.surface}/>}
+        <circle cx={x} cy={y} r={r} fill="#fff" stroke={MM.surface} strokeWidth={interchange?2:1.5}/>
+        {label && <text x={lx} y={ly} textAnchor={ta} fontSize="8.5" fill={MM.ts} fontFamily={MM.font} fontWeight="500">{label}</text>}
+      </g>
+    );
+  };
+
+  return (
+    <svg viewBox="0 0 340 500" width="100%" height="100%" style={{display:'block'}}>
+      <defs>
+        <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation="2" result="blur"/>
+          <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+      </defs>
+
+      {/* ── M4 Blue (bottom horizontal) ── */}
+      <path d="M 18,196 L 55,192 L 90,186 L 112,182 L 140,178 L 166,176 L 196,177 L 222,180 L 262,182 L 318,184"
+        stroke={MM.m4} strokeWidth={sw2} fill="none" strokeLinecap="round" strokeLinejoin="round"/>
+
+      {/* ── M1 Red (horizontal, w/western fork) ── */}
+      <path d="M 20,150 L 44,162" stroke={MM.m1} strokeWidth={sw} fill="none" strokeLinecap="round"/>
+      <path d="M 20,174 L 44,162" stroke={MM.m1} strokeWidth={sw} fill="none" strokeLinecap="round"/>
+      <path d="M 44,162 L 68,162 L 112,162 L 142,162 L 170,162 L 200,155 L 222,148 L 260,134 L 316,115"
+        stroke={MM.m1} strokeWidth={sw} fill="none" strokeLinecap="round" strokeLinejoin="round"/>
+
+      {/* ── M2 Green (diagonal NE–SW, with two forks) ── */}
+      {/* SW branches */}
+      <path d="M 25,272 L 50,248 L 75,222 L 95,202 L 112,182 L 112,168"
+        stroke={MM.m2} strokeWidth={sw} fill="none" strokeLinecap="round" strokeLinejoin="round"/>
+      <path d="M 25,258 L 50,248" stroke={MM.m2} strokeWidth={sw} fill="none" strokeLinecap="round"/>
+      {/* Main through centre */}
+      <path d="M 112,168 L 130,152 L 152,130 L 174,128 L 196,134 L 210,140 L 222,148 L 248,134 L 268,124"
+        stroke={MM.m2} strokeWidth={sw} fill="none" strokeLinecap="round" strokeLinejoin="round"/>
+      {/* NE branches */}
+      <path d="M 268,124 L 296,108" stroke={MM.m2} strokeWidth={sw} fill="none" strokeLinecap="round"/>
+      <path d="M 268,124 L 310,118" stroke={MM.m2} strokeWidth={sw} fill="none" strokeLinecap="round"/>
+
+      {/* ── M3 Yellow (vertical) ── */}
+      <path d="M 170,22 L 170,60 L 170,100 L 170,130 L 170,150 L 170,162 L 170,176 L 170,196 L 170,220 L 170,260"
+        stroke={MM.m3} strokeWidth={sw} fill="none" strokeLinecap="round" strokeLinejoin="round"/>
+
+      {/* ── M5 Purple (arc from W through Garibaldi to Bignami) ── */}
+      <path d="M 18,166 L 44,164 L 68,162 L 90,148 L 112,134 L 132,122 L 152,116 L 152,130 L 158,116 L 164,104 L 170,100 L 176,82 L 185,42 L 190,22"
+        stroke={MM.m5} strokeWidth={sw2} fill="none" strokeLinecap="round" strokeLinejoin="round"/>
+
+      {/* ── Station dots ── */}
+      {/* Terminals */}
+      {stationDot(20,150,false,'Rho Fieramilano','left')}
+      {stationDot(20,174,false,'Bisceglie','left')}
+      {stationDot(316,115,false,'Sesto 1 Maggio','right')}
+      {stationDot(170,22,false,'Comasina','right')}
+      {stationDot(170,260,false,'San Donato','bottom')}
+      {stationDot(25,272,false,'Assago','left')}
+      {stationDot(25,258,false,'Abbiategrasso','left')}
+      {stationDot(296,108,false,'Gessate','right')}
+      {stationDot(310,118,false,'Cologno Nord','right')}
+      {stationDot(18,166,false,'San Siro','left')}
+      {stationDot(190,22,false,'Bignami','right')}
+      {stationDot(318,184,false,'Linate','right')}
+      {stationDot(18,196,false,'San Cristoforo','left')}
+
+      {/* Interchanges */}
+      {stationDot(68,162,true,'Lotto','top')}
+      {stationDot(112,168,true,'Cadorna','bottom')}
+      {stationDot(170,162,true,'Duomo','bottom')}
+      {stationDot(152,130,true,'Garibaldi','left')}
+      {stationDot(196,138,true,'Centrale FS','right')}
+      {stationDot(222,148,true,'Loreto','right')}
+      {stationDot(170,100,true,'Zara','right')}
+
+      {/* Legend */}
+      <g transform="translate(10,390)">
+        {['m1','m2','m3','m4','m5'].map((l,i) => (
+          <g key={l} transform={`translate(0,${i*18})`}>
+            <rect x="0" y="-8" width="24" height="10" rx="3" fill={LINE_BG[l]}/>
+            <text x="30" y="0" fontSize="9" fill={MM.ts} fontFamily={MM.font} fontWeight="600">{LINE_LBL[l].toUpperCase()}</text>
+          </g>
+        ))}
+        <g transform="translate(0,95)">
+          <circle cx="6" cy="-4" r="5" fill="#fff" stroke={MM.surface} strokeWidth="1.5"/>
+          <text x="17" y="0" fontSize="9" fill={MM.ts} fontFamily={MM.font}>Interscambio</text>
+        </g>
+      </g>
+    </svg>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────
+// LINEE SCREEN
+// ─────────────────────────────────────────────────────────────
+const LineeScreen = () => {
+  const linee = [
+    { id:'m1', routes:[{from:'Bisceglie', to:'Sesto 1 Maggio FS', n:27},{from:'Rho Fieramilano',to:'Sesto 1 Maggio FS',n:31}] },
+    { id:'m2', routes:[{from:'Assago Milanofiori Forum',to:'Gessate',n:31},{from:'Abbiategrasso',to:'Cologno Nord',n:23}] },
+    { id:'m3', routes:[{from:'Comasina',to:'San Donato',n:21}] },
+    { id:'m4', routes:[{from:'San Cristoforo',to:'Linate Aeroporto',n:21}] },
+    { id:'m5', routes:[{from:'San Siro Stadio',to:'Bignami',n:19}] },
+  ];
+
+  return (
+    <MMScreen nav="linee">
+      <MMStatusBar/>
+      <div style={{padding:'4px 22px 16px', display:'flex', justifyContent:'space-between', alignItems:'center'}}>
+        <div>
+          <div style={{fontSize:28, fontWeight:700, letterSpacing:-0.8}}>Linee</div>
+          <div style={{fontSize:13, color:MM.ts, marginTop:3}}>Esplora le linee della metro</div>
+        </div>
+        <MMLang/>
+      </div>
+
+      <div style={{display:'flex', flexDirection:'column', gap:10, padding:'0 16px 24px'}}>
+        {linee.map(line => (
+          <LineCard key={line.id} line={line.id} routes={line.routes}/>
+        ))}
+      </div>
+    </MMScreen>
+  );
+};
+
+function LineCard({line, routes}) {
+  const bg = LINE_BG[line];
+  const tx = LINE_TX[line]||'#fff';
+  return (
+    <div style={{
+      borderRadius:18, overflow:'hidden',
+      border:`1px solid ${MM.border}`,
+    }}>
+      {/* Header */}
+      <div style={{
+        background:bg, padding:'14px 18px',
+        display:'flex', alignItems:'center', justifyContent:'space-between',
+      }}>
+        <div style={{display:'flex', alignItems:'center', gap:12}}>
+          <div style={{fontSize:32, fontWeight:800, color:tx, letterSpacing:-1}}>
+            {LINE_LBL[line]}
+          </div>
+          <div style={{
+            fontSize:12, color:tx, opacity:0.8, fontWeight:500,
+          }}>{routes.length} percors{routes.length>1?'i':'o'}</div>
+        </div>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={tx} strokeWidth="2.5" strokeOpacity="0.7" strokeLinecap="round"><path d="M9 18l6-6-6-6"/></svg>
+      </div>
+      {/* Routes */}
+      <div style={{background:MM.surface}}>
+        {routes.map((r, i) => (
+          <div key={i}>
+            {i>0 && <div style={{height:1, background:MM.border, margin:'0 18px'}}/>}
+            <div style={{padding:'12px 18px', display:'flex', alignItems:'center', justifyContent:'space-between'}}>
+              <div>
+                <div style={{fontSize:14, fontWeight:600, color:MM.tp}}>{r.from}</div>
+                <div style={{display:'flex', alignItems:'center', gap:6, marginTop:4}}>
+                  <span style={{fontSize:12, color:MM.tt}}>↔</span>
+                  <span style={{fontSize:13, color:MM.ts}}>{r.to}</span>
+                </div>
+              </div>
+              <div style={{
+                fontSize:12, fontWeight:600, color:MM.ts,
+                background:MM.surfaceEl, padding:'4px 10px', borderRadius:20,
+              }}>{r.n} fermate</div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────
+// DETTAGLIO LINEA (M2)
+// ─────────────────────────────────────────────────────────────
+const LineaDetailScreen = () => {
+  const stops = [
+    'Assago Milanofiori Forum','Famagosta','Romolo','Porta Genova FS',
+    "Sant'Agostino","Sant'Ambrogio",'Cadorna FN','Lanza',
+    'Garibaldi FS','Centrale FS','Cimiano','Gorla',
+    'Turro','Crescenzago','Cologno Nord'
+  ];
+  const interchanges = {'Cadorna FN':'m1', 'Garibaldi FS':'m5', 'Centrale FS':'m3', 'Loreto':'m1'};
+
+  return (
+    <MMScreen nav="linee">
+      {/* Colored header */}
+      <div style={{background:MM.m2, paddingBottom:0}}>
+        <MMStatusBar light/>
+        <div style={{padding:'0 22px 20px', display:'flex', justifyContent:'space-between', alignItems:'flex-start'}}>
+          <div>
+            <div style={{
+              display:'flex', alignItems:'center', gap:10, marginBottom:6,
+            }}>
+              <div style={{
+                fontSize:42, fontWeight:800, color:'#fff', letterSpacing:-2,
+              }}>M2</div>
+              <div style={{
+                fontSize:13, color:'rgba(255,255,255,0.75)', fontWeight:500,
+                background:'rgba(0,0,0,0.15)', padding:'4px 10px', borderRadius:20,
+              }}>1 percorso · 31 fermate</div>
+            </div>
+            <div style={{fontSize:14, color:'rgba(255,255,255,0.85)'}}>
+              Assago Milanofiori Forum → Gessate
+            </div>
+          </div>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeOpacity="0.7" strokeLinecap="round" style={{marginTop:4}}><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+        </div>
+      </div>
+
+      {/* Stop list */}
+      <div style={{padding:'8px 0 24px'}}>
+        <MMSectionLabel>Fermate · Percorso principale</MMSectionLabel>
+        <div style={{position:'relative', paddingLeft:56}}>
+          {/* vertical line */}
+          <div style={{
+            position:'absolute', left:34, top:4, bottom:4, width:3,
+            background:`linear-gradient(to bottom, ${MM.m2}40, ${MM.m2}, ${MM.m2}40)`,
+            borderRadius:2,
+          }}/>
+          {stops.map((s, i) => {
+            const isCap = i===0 || i===stops.length-1;
+            const xch = interchanges[s];
+            return (
+              <div key={s} style={{
+                display:'flex', alignItems:'center', gap:12,
+                padding:'10px 18px 10px 0',
+                background: i%2===0?'transparent':MM.surface+'40',
+              }}>
+                {/* dot */}
+                <div style={{
+                  position:'absolute', left:28,
+                  width:15, height:15, borderRadius:10,
+                  background: isCap ? MM.m2 : MM.surface,
+                  border: `3px solid ${MM.m2}`,
+                  flexShrink:0,
+                }}/>
+                <div style={{flex:1, display:'flex', alignItems:'center', justifyContent:'space-between'}}>
+                  <div style={{fontSize:14, fontWeight:isCap?700:500, color:isCap?MM.tp:MM.tp}}>
+                    {s}
+                  </div>
+                  {xch && <MMBadge line={xch} size="sm"/>}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </MMScreen>
+  );
+};
+
+// ─────────────────────────────────────────────────────────────
+// FERMATE SCREEN
+// ─────────────────────────────────────────────────────────────
+const FermateScreen = () => {
+  const fermate = [
+    { name:'Duomo', lines:['m1','m3'] },
+    { name:'Cadorna FN', lines:['m1','m2'] },
+    { name:'Garibaldi FS', lines:['m2','m5'] },
+    { name:'Loreto', lines:['m1','m2'] },
+    { name:'Centrale FS', lines:['m2','m3'] },
+    { name:'Zara', lines:['m3','m5'] },
+    { name:'Lotto', lines:['m1','m5'] },
+    { name:'San Babila', lines:['m1'] },
+    { name:'Lima', lines:['m1'] },
+    { name:'Repubblica', lines:['m3'] },
+    { name:'Porta Venezia', lines:['m1'] },
+    { name:'Pasteur', lines:['m1'] },
+    { name:"Sant'Ambrogio", lines:['m2'] },
+    { name:'Bisceglie', lines:['m1'] },
+    { name:'Sforza Policlinico', lines:['m3'] },
+  ];
+
+  return (
+    <MMScreen nav="fermate">
+      <MMStatusBar/>
+      <div style={{padding:'4px 22px 0', display:'flex', justifyContent:'space-between', alignItems:'center'}}>
+        <div>
+          <div style={{fontSize:28, fontWeight:700, letterSpacing:-0.8}}>Fermate</div>
+          <div style={{fontSize:13, color:MM.ts, marginTop:3}}>{fermate.length}+ stazioni</div>
+        </div>
+        <MMLang/>
+      </div>
+
+      {/* Search */}
+      <div style={{padding:'14px 16px 8px'}}>
+        <div style={{
+          background:MM.surface, borderRadius:14,
+          border:`1px solid ${MM.border}`,
+          display:'flex', alignItems:'center', gap:10,
+          padding:'0 14px', height:46,
+        }}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={MM.tt} strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+          <span style={{fontSize:14, color:MM.tt}}>Cerca fermata...</span>
+        </div>
+      </div>
+
+      {/* Filter chips */}
+      <div style={{display:'flex', gap:7, padding:'8px 16px 14px', overflowX:'auto', scrollbarWidth:'none'}}>
+        <MMChip label="Tutte" active small/>
+        {['m1','m2','m3','m4','m5'].map(l => (
+          <div key={l} style={{
+            height:30, minWidth:44, borderRadius:100,
+            background:MM.surfaceEl,
+            border:`1px solid ${MM.border}`,
+            display:'flex', alignItems:'center', justifyContent:'center',
+            fontSize:12, fontWeight:700, color:MM.ts, flexShrink:0,
+          }}>{LINE_LBL[l]}</div>
+        ))}
+      </div>
+
+      {/* List */}
+      <div style={{paddingBottom:16}}>
+        {fermate.map((f, i) => (
+          <div key={f.name}>
+            {i>0 && <MMDivider/>}
+            <div style={{
+              padding:'13px 20px',
+              display:'flex', alignItems:'center', gap:12,
+            }}>
+              <div style={{flex:1}}>
+                <div style={{fontSize:15, fontWeight:600, color:MM.tp}}>{f.name}</div>
+                <div style={{display:'flex', gap:5, marginTop:5}}>
+                  {f.lines.map(l => (
+                    <div key={l} style={{
+                      background:LINE_BG[l], color:LINE_TX[l]||'#fff',
+                      fontSize:9, fontWeight:700, padding:'2px 7px', borderRadius:10,
+                    }}>{LINE_LBL[l]}</div>
+                  ))}
+                </div>
+              </div>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={MM.tt} strokeWidth="2" strokeLinecap="round"><path d="M9 18l6-6-6-6"/></svg>
+            </div>
+          </div>
+        ))}
+      </div>
+    </MMScreen>
+  );
+};
+
+// ─────────────────────────────────────────────────────────────
+// DETTAGLIO FERMATA
+// ─────────────────────────────────────────────────────────────
+const FermataDetailScreen = () => {
+  return (
+    <MMScreen nav="fermate">
+      <MMStatusBar/>
+      {/* Back + lang */}
+      <div style={{padding:'0 22px 0', display:'flex', alignItems:'center', justifyContent:'space-between'}}>
+        <div style={{display:'flex', alignItems:'center', gap:6, color:MM.ts, fontSize:14}}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M15 18l-6-6 6-6"/></svg>
+          Fermate
+        </div>
+        <MMLang/>
+      </div>
+
+      {/* Station hero */}
+      <div style={{padding:'16px 22px 0'}}>
+        <div style={{
+          background:`linear-gradient(135deg, #007030 0%, #004D20 100%)`,
+          borderRadius:20, padding:'22px 22px 20px',
+          position:'relative', overflow:'hidden',
+        }}>
+          <div style={{
+            position:'absolute', right:-30, top:-30,
+            width:120, height:120, borderRadius:60,
+            background:'rgba(255,255,255,0.07)',
+          }}/>
+          <div style={{
+            display:'flex', gap:6, marginBottom:12,
+          }}>
+            <MMBadge line="m2" size="md"/>
+            <MMBadge line="m5" size="md"/>
+          </div>
+          <div style={{fontSize:30, fontWeight:800, color:'#fff', letterSpacing:-0.8}}>
+            Garibaldi FS
+          </div>
+          <div style={{fontSize:13, color:'rgba(255,255,255,0.7)', marginTop:6}}>
+            Interscambio M2 · M5
+          </div>
+        </div>
+      </div>
+
+      {/* Info cards */}
+      <MMSectionLabel>Informazioni</MMSectionLabel>
+      <div style={{display:'flex', gap:10, padding:'0 16px'}}>
+        {[
+          { label:'Linee', value:'M2, M5' },
+          { label:'Tipo', value:'Interscambio' },
+          { label:'Uscite', value:'4 uscite' },
+        ].map(info => (
+          <div key={info.label} style={{
+            flex:1, background:MM.surface, borderRadius:14, padding:'14px 14px',
+            border:`1px solid ${MM.border}`,
+          }}>
+            <div style={{fontSize:11, color:MM.tt, fontWeight:700, letterSpacing:0.8, textTransform:'uppercase', marginBottom:6}}>{info.label}</div>
+            <div style={{fontSize:14, fontWeight:700, color:MM.tp}}>{info.value}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Adjacent stops */}
+      <MMSectionLabel>Fermate adiacenti</MMSectionLabel>
+      <div style={{padding:'0 16px', display:'flex', flexDirection:'column', gap:8}}>
+        {[
+          { line:'m2', prev:'Lanza', next:'Centrale FS' },
+          { line:'m5', prev:'Monumentale', next:'Isola' },
+        ].map(({line, prev, next}) => (
+          <div key={line} style={{
+            background:MM.surface, borderRadius:14,
+            border:`1px solid ${MM.border}`,
+            padding:'14px 16px',
+            display:'flex', alignItems:'center', gap:12,
+          }}>
+            <MMBadge line={line} size="md"/>
+            <div style={{flex:1}}>
+              <div style={{display:'flex', alignItems:'center', gap:8}}>
+                <span style={{fontSize:13, color:MM.ts}}>← {prev}</span>
+                <div style={{flex:1, height:1, background:LINE_BG[line], opacity:0.4}}/>
+                <span style={{fontSize:13, color:MM.ts}}>{next} →</span>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Quiz CTA */}
+      <div style={{margin:'20px 16px 0', padding:'16px', borderRadius:16, background:MM.surfaceEl, border:`1px solid ${MM.border}`, display:'flex', alignItems:'center', gap:14}}>
+        <div style={{
+          width:42, height:42, borderRadius:12,
+          background:`linear-gradient(135deg, ${MM.m5}, ${MM.m2})`,
+          display:'flex', alignItems:'center', justifyContent:'center',
+        }}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        </div>
+        <div style={{flex:1}}>
+          <div style={{fontSize:14, fontWeight:700, color:MM.tp}}>Allenati su questa fermata</div>
+          <div style={{fontSize:12, color:MM.ts, marginTop:2}}>Quiz personalizzato</div>
+        </div>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={MM.ts} strokeWidth="2" strokeLinecap="round"><path d="M9 18l6-6-6-6"/></svg>
+      </div>
+    </MMScreen>
+  );
+};
+
+// ─────────────────────────────────────────────────────────────
+// HUB IMPARA
+// ─────────────────────────────────────────────────────────────
+const ImparaScreen = () => {
+  const modes = [
+    {
+      id:'linee-fermata', label:'Linee della fermata',
+      desc:'Scegli le linee corrette per ogni fermata', free:true,
+      color:'#1255A0', color2:'#0C3D78',
+      icon:<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round"><circle cx="5" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="12" r="2"/><path d="M5 7v10M5 19l9-7M19 12L10 5"/></svg>,
+    },
+    {
+      id:'quante-linee', label:'Quante linee passano',
+      desc:'Indovina quante linee servono ogni fermata', free:true,
+      color:'#007030', color2:'#004D20',
+      icon:<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round"><path d="M4 6h16M4 12h10M4 18h6"/></svg>,
+    },
+    {
+      id:'ordine-fermate', label:'Ordine delle fermate',
+      desc:'Metti in sequenza le fermate di una linea', free:false,
+      color:'#7038A0', color2:'#502878',
+      icon:<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 014-4h14M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 01-4 4H3"/></svg>,
+    },
+    {
+      id:'interscambi', label:'Trova gli interscambi',
+      desc:"Identifica le stazioni con più linee", free:false,
+      color:'#B8001A', color2:'#8A0012',
+      icon:<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/></svg>,
+    },
+  ];
+
+  // Stats bar
+  const stats = [{lbl:'Quiz completati', val:'12'},{lbl:'Streak', val:'3🔥'},{lbl:'Accuratezza', val:'78%'}];
+
+  return (
+    <MMScreen nav="impara">
+      <MMStatusBar/>
+      <div style={{padding:'4px 22px 0', display:'flex', justifyContent:'space-between', alignItems:'center'}}>
+        <div>
+          <div style={{fontSize:28, fontWeight:700, letterSpacing:-0.8}}>Impara</div>
+          <div style={{fontSize:13, color:MM.ts, marginTop:3}}>Scegli una modalità quiz</div>
+        </div>
+        <MMLang/>
+      </div>
+
+      {/* Stats row */}
+      <div style={{display:'flex', gap:8, padding:'16px 16px 8px'}}>
+        {stats.map(s => (
+          <div key={s.lbl} style={{
+            flex:1, background:MM.surface, borderRadius:14,
+            border:`1px solid ${MM.border}`, padding:'12px 10px',
+            textAlign:'center',
+          }}>
+            <div style={{fontSize:20, fontWeight:800, color:MM.tp}}>{s.val}</div>
+            <div style={{fontSize:10, color:MM.tt, marginTop:3, fontWeight:500, lineHeight:1.3}}>{s.lbl}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Quiz mode cards */}
+      <MMSectionLabel>Modalità quiz</MMSectionLabel>
+      <div style={{display:'flex', flexDirection:'column', gap:10, padding:'0 16px 24px'}}>
+        {modes.map(m => (
+          <div key={m.id} style={{
+            borderRadius:18, overflow:'hidden',
+            border:`1px solid ${MM.border}`,
+            display:'flex', alignItems:'stretch',
+            background:MM.surface,
+          }}>
+            {/* Color accent */}
+            <div style={{
+              width:52, flexShrink:0,
+              background:`linear-gradient(180deg, ${m.color}, ${m.color2})`,
+              display:'flex', alignItems:'center', justifyContent:'center',
+            }}>
+              {m.icon}
+            </div>
+            <div style={{flex:1, padding:'14px 16px'}}>
+              <div style={{display:'flex', alignItems:'flex-start', justifyContent:'space-between'}}>
+                <div style={{fontSize:15, fontWeight:700, color:MM.tp, flex:1}}>{m.label}</div>
+                {!m.free && (
+                  <div style={{
+                    fontSize:10, fontWeight:700, color:MM.warn,
+                    background:'rgba(245,158,11,0.15)',
+                    padding:'3px 8px', borderRadius:10,
+                    border:'1px solid rgba(245,158,11,0.3)',
+                    flexShrink:0, marginLeft:8,
+                  }}>PRO</div>
+                )}
+              </div>
+              <div style={{fontSize:12, color:MM.ts, marginTop:5, lineHeight:1.4}}>{m.desc}</div>
+            </div>
+            <div style={{display:'flex', alignItems:'center', paddingRight:14}}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={MM.tt} strokeWidth="2" strokeLinecap="round"><path d="M9 18l6-6-6-6"/></svg>
+            </div>
+          </div>
+        ))}
+      </div>
+    </MMScreen>
+  );
+};
+
+// ─────────────────────────────────────────────────────────────
+// QUIZ SCREEN
+// ─────────────────────────────────────────────────────────────
+const QuizScreen = () => {
+  // Showing a state mid-quiz: M1 selected (correct), M2 also selected (correct), M3 wrong attempt
+  const answers = [
+    {line:'m1', selected:true,  correct:true},
+    {line:'m2', selected:false, correct:false},
+    {line:'m3', selected:true,  correct:false},
+    {line:'m4', selected:false, correct:false},
+    {line:'m5', selected:false, correct:false},
+  ];
+  const verified = true;
+
+  return (
+    <MMScreen nav="impara">
+      {/* Header bar */}
+      <div style={{padding:'0', background:MM.surface, borderBottom:`1px solid ${MM.border}`}}>
+        <MMStatusBar/>
+        <div style={{padding:'0 22px 12px', display:'flex', alignItems:'center', justifyContent:'space-between'}}>
+          <div style={{display:'flex', alignItems:'center', gap:8, color:MM.ts, fontSize:14}}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M15 18l-6-6 6-6"/></svg>
+            Impara
+          </div>
+          <div style={{
+            fontSize:12, fontWeight:700, color:MM.ts,
+            background:MM.surfaceEl, padding:'5px 12px', borderRadius:20,
+            border:`1px solid ${MM.border}`,
+          }}>3 / 10</div>
+        </div>
+        {/* Progress bar */}
+        <div style={{height:3, background:MM.surfaceEl, margin:'0 0 0'}}>
+          <div style={{width:'30%', height:'100%', background:MM.m2, borderRadius:2}}/>
+        </div>
+      </div>
+
+      <div style={{padding:'20px 16px 0'}}>
+        {/* Question */}
+        <div style={{
+          background:MM.surface, borderRadius:18, padding:'20px 18px',
+          border:`1px solid ${MM.border}`, marginBottom:16,
+        }}>
+          <div style={{
+            fontSize:10, fontWeight:700, letterSpacing:1.2,
+            color:MM.tt, textTransform:'uppercase', marginBottom:8,
+          }}>QUIZ LINEE DELLA FERMATA</div>
+          <div style={{fontSize:18, fontWeight:700, color:MM.tp, lineHeight:1.35}}>
+            Quali linee passano da questa fermata?
+          </div>
+        </div>
+
+        {/* Stats row */}
+        <div style={{display:'flex', gap:8, marginBottom:20}}>
+          {[
+            {lbl:'Totali', val:'3', c:MM.ts},
+            {lbl:'Corrette', val:'2', c:MM.ok},
+            {lbl:'Errate', val:'1', c:MM.err},
+            {lbl:'Streak', val:'1🔥', c:MM.warn},
+          ].map(s => (
+            <div key={s.lbl} style={{
+              flex:1, background:MM.surface, borderRadius:12, padding:'10px 8px',
+              border:`1px solid ${MM.border}`, textAlign:'center',
+            }}>
+              <div style={{fontSize:16, fontWeight:800, color:s.c}}>{s.val}</div>
+              <div style={{fontSize:9, color:MM.tt, marginTop:2, fontWeight:600, letterSpacing:0.3}}>{s.lbl}</div>
+            </div>
+          ))}
+        </div>
+
+        {/* Station card */}
+        <div style={{
+          background:MM.surfaceEl, borderRadius:16, padding:'16px 18px',
+          border:`1px solid ${MM.borderMed}`, marginBottom:20,
+          display:'flex', alignItems:'center', justifyContent:'space-between',
+        }}>
+          <div>
+            <div style={{fontSize:10, fontWeight:700, letterSpacing:1, color:MM.tt, textTransform:'uppercase', marginBottom:6}}>Fermata</div>
+            <div style={{fontSize:28, fontWeight:800, color:MM.tp, letterSpacing:-0.5}}>Loreto</div>
+          </div>
+          <div style={{
+            width:48, height:48, borderRadius:24,
+            background:MM.surface,
+            display:'flex', alignItems:'center', justifyContent:'center',
+            border:`1px solid ${MM.border}`,
+          }}>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={MM.ts} strokeWidth="1.8" strokeLinecap="round"><circle cx="12" cy="12" r="8"/><path d="M2 12h20M12 2a15.3 15.3 0 010 20M12 2a15.3 15.3 0 000 20"/></svg>
+          </div>
+        </div>
+
+        {/* Answer buttons */}
+        <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap:10, marginBottom:16}}>
+          {answers.slice(0,4).map(a => <QuizBtn key={a.line} {...a} verified={verified}/>)}
+        </div>
+        <div style={{marginBottom:20}}>
+          <QuizBtn {...answers[4]} verified={verified}/>
+        </div>
+
+        {/* Action buttons */}
+        <div style={{display:'flex', gap:10}}>
+          <div style={{
+            flex:2, height:52, borderRadius:14,
+            background: verified ? MM.ok : MM.surfaceHi,
+            color: verified ? '#fff' : MM.tt,
+            display:'flex', alignItems:'center', justifyContent:'center',
+            fontSize:15, fontWeight:700,
+          }}>Verifica</div>
+          <div style={{
+            flex:1, height:52, borderRadius:14,
+            background: verified ? MM.surface : 'transparent',
+            border:`1px solid ${MM.border}`,
+            color: verified ? MM.tp : MM.tt,
+            display:'flex', alignItems:'center', justifyContent:'center',
+            fontSize:15, fontWeight:700,
+            opacity: verified ? 1 : 0.4,
+          }}>Prossima →</div>
+        </div>
+
+        {/* Result feedback */}
+        {verified && (
+          <div style={{
+            marginTop:14, padding:'14px 16px', borderRadius:14,
+            background:'rgba(239,68,68,0.12)',
+            border:'1px solid rgba(239,68,68,0.25)',
+            display:'flex', gap:10, alignItems:'flex-start',
+          }}>
+            <span style={{fontSize:16}}>❌</span>
+            <div>
+              <div style={{fontSize:13, fontWeight:700, color:MM.err}}>Non del tutto!</div>
+              <div style={{fontSize:12, color:MM.ts, marginTop:3}}>Loreto è su M1 e M2. Hai selezionato M3 per errore.</div>
+            </div>
+          </div>
+        )}
+      </div>
+    </MMScreen>
+  );
+};
+
+function QuizBtn({line, selected, correct, verified}) {
+  let bg = MM.surface;
+  let border = MM.border;
+  let textColor = MM.ts;
+
+  if (!verified && selected) {
+    bg = MM.surfaceHi;
+    border = MM.borderMed;
+    textColor = MM.tp;
+  }
+  if (verified && selected && correct) {
+    bg = 'rgba(34,197,94,0.15)';
+    border = 'rgba(34,197,94,0.4)';
+    textColor = MM.ok;
+  }
+  if (verified && selected && !correct) {
+    bg = 'rgba(239,68,68,0.15)';
+    border = 'rgba(239,68,68,0.4)';
+    textColor = MM.err;
+  }
+
+  return (
+    <div style={{
+      height:56, borderRadius:14,
+      background:bg, border:`1.5px solid ${border}`,
+      display:'flex', alignItems:'center', justifyContent:'center', gap:8,
+      cursor:'pointer',
+    }}>
+      <MMBadge line={line} size="md"/>
+      <span style={{fontSize:15, fontWeight:700, color:textColor}}>{LINE_LBL[line]}</span>
+      {verified && selected && correct && <span style={{fontSize:14}}>✓</span>}
+      {verified && selected && !correct && <span style={{fontSize:14}}>✗</span>}
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────
+// PERCORSO SCREEN
+// ─────────────────────────────────────────────────────────────
+const PercorsoScreen = () => {
+  const segments = [
+    { line:'m2', from:'Abbiategrasso', to:'Garibaldi FS', stops:6 },
+    { line:'m5', from:'Garibaldi FS', to:'Zara', stops:3 },
+    { line:'m3', from:'Zara', to:'Affori Centro', stops:4 },
+  ];
+  const allStops = ['Abbiategrasso','Famagosta','Romolo','Porta Genova FS',"Sant'Agostino","Sant'Ambrogio",'Garibaldi FS','Isola','Zara','Dergano','Affori FN','Affori Centro'];
+
+  return (
+    <MMScreen nav="home">
+      <MMStatusBar/>
+      <div style={{padding:'4px 22px 0', display:'flex', justifyContent:'space-between', alignItems:'center'}}>
+        <div>
+          <div style={{fontSize:28, fontWeight:700, letterSpacing:-0.8}}>Percorso</div>
+          <div style={{fontSize:13, color:MM.ts, marginTop:3}}>Da A a B, fermata per fermata</div>
+        </div>
+        <MMLang/>
+      </div>
+
+      {/* Origin / Destination */}
+      <div style={{padding:'16px 16px 0', display:'flex', flexDirection:'column', gap:8}}>
+        {[
+          {lbl:'ORIGINE', val:'Abbiategrasso', c:MM.m2},
+          {lbl:'DESTINAZIONE', val:'Affori Centro', c:MM.m3},
+        ].map((f,i) => (
+          <div key={i} style={{
+            background:MM.surface, borderRadius:14,
+            border:`1px solid ${MM.border}`, padding:'12px 16px',
+            display:'flex', alignItems:'center', gap:12,
+          }}>
+            <div style={{width:10, height:10, borderRadius:5, background:f.c, flexShrink:0}}/>
+            <div style={{flex:1}}>
+              <div style={{fontSize:10, fontWeight:700, letterSpacing:1, color:MM.tt, textTransform:'uppercase', marginBottom:3}}>{f.lbl}</div>
+              <div style={{fontSize:15, fontWeight:700, color:MM.tp}}>{f.val}</div>
+            </div>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={MM.tt} strokeWidth="2" strokeLinecap="round"><path d="M9 18l6-6-6-6"/></svg>
+          </div>
+        ))}
+        {/* Inverti + Calcola */}
+        <div style={{display:'flex', gap:8, marginTop:4}}>
+          <div style={{
+            height:46, paddingInline:16, borderRadius:12,
+            background:MM.surface, border:`1px solid ${MM.border}`,
+            display:'flex', alignItems:'center', gap:6,
+            fontSize:14, fontWeight:600, color:MM.ts,
+          }}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 014-4h14M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 01-4 4H3"/></svg>
+            Inverti
+          </div>
+          <div style={{
+            flex:1, height:46, borderRadius:12,
+            background:MM.tp, color:MM.bg,
+            display:'flex', alignItems:'center', justifyContent:'center',
+            fontSize:14, fontWeight:700,
+          }}>Calcola percorso</div>
+        </div>
+      </div>
+
+      {/* Result: segments */}
+      <MMSectionLabel>Percorso trovato · 3 segmenti</MMSectionLabel>
+      <div style={{display:'flex', flexDirection:'column', gap:8, padding:'0 16px'}}>
+        {segments.map((s, i) => (
+          <div key={i} style={{
+            background:MM.surface, borderRadius:14,
+            border:`1px solid ${MM.border}`,
+            overflow:'hidden',
+            display:'flex',
+          }}>
+            <div style={{width:5, background:LINE_BG[s.line], flexShrink:0}}/>
+            <div style={{padding:'13px 14px', flex:1}}>
+              <div style={{display:'flex', alignItems:'center', gap:8, marginBottom:6}}>
+                <MMBadge line={s.line} size="sm"/>
+                <span style={{fontSize:12, color:MM.tt}}>{s.stops} fermate</span>
+              </div>
+              <div style={{fontSize:14, fontWeight:700, color:MM.tp}}>{s.from}</div>
+              <div style={{
+                display:'flex', alignItems:'center', gap:6, margin:'6px 0',
+                paddingLeft:8,
+              }}>
+                <div style={{width:1.5, height:18, background:LINE_BG[s.line], opacity:0.5}}/>
+              </div>
+              <div style={{fontSize:14, fontWeight:700, color:MM.tp}}>{s.to}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Stop sequence */}
+      <MMSectionLabel>Sequenza fermate ({allStops.length})</MMSectionLabel>
+      <div style={{padding:'0 16px 24px', position:'relative', paddingLeft:52}}>
+        <div style={{
+          position:'absolute', left:28, top:4, bottom:4, width:2,
+          background:`linear-gradient(to bottom, ${MM.m2}, ${MM.m5}, ${MM.m3})`,
+          opacity:0.5,
+        }}/>
+        {allStops.map((s,i) => {
+          const isXch = ['Garibaldi FS','Zara'].includes(s);
+          const isCap = i===0 || i===allStops.length-1;
+          return (
+            <div key={s} style={{
+              padding:'8px 0 8px 0',
+              display:'flex', alignItems:'center', gap:10,
+            }}>
+              <div style={{
+                position:'absolute', left:22,
+                width:isCap||isXch?14:9, height:isCap||isXch?14:9,
+                borderRadius:10, background: isCap||isXch ? MM.tp : MM.surface,
+                border: `2px solid ${MM.ts}`,
+                marginTop:0,
+              }}/>
+              <div style={{
+                fontSize:14, fontWeight:isXch||isCap?700:400,
+                color:isXch||isCap?MM.tp:MM.ts,
+              }}>{s}</div>
+              {isXch && (
+                <div style={{
+                  fontSize:10, color:MM.warn, fontWeight:700,
+                  background:'rgba(245,158,11,0.12)',
+                  padding:'2px 7px', borderRadius:10,
+                  border:'1px solid rgba(245,158,11,0.25)',
+                }}>Interscambio</div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </MMScreen>
+  );
+};
+
+// ─────────────────────────────────────────────────────────────
+// DESIGN SYSTEM SCREEN (wide artboard)
+// ─────────────────────────────────────────────────────────────
+const DesignSystemScreen = () => {
+  const font = MM.font;
+  const Swatch = ({bg, label, hex, light}) => (
+    <div style={{flex:1, minWidth:80}}>
+      <div style={{height:52, borderRadius:10, background:bg, border:`1px solid rgba(255,255,255,0.06)`}}/>
+      <div style={{fontSize:11, fontWeight:600, color:light?'#222':MM.ts, marginTop:6}}>{label}</div>
+      <div style={{fontSize:10, color:light?'#888':MM.tt, fontFamily:'monospace'}}>{hex}</div>
+    </div>
+  );
+
+  return (
+    <div style={{background:MM.bg, fontFamily:font, color:MM.tp, minHeight:'100%', padding:'32px 36px'}}>
+      {/* Title */}
+      <div style={{fontSize:28, fontWeight:800, letterSpacing:-0.8, marginBottom:4}}>Metro Milano · Design System</div>
+      <div style={{fontSize:14, color:MM.ts, marginBottom:36}}>Precision Underground — Dark · Space Grotesk · Mobile-first</div>
+
+      <div style={{display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:40}}>
+        {/* Column 1: Colors */}
+        <div>
+          <div style={{fontSize:12, fontWeight:700, letterSpacing:1.2, color:MM.tt, textTransform:'uppercase', marginBottom:14}}>Superfici</div>
+          <div style={{display:'flex', flexDirection:'column', gap:8, marginBottom:28}}>
+            {[
+              {bg:MM.bg, lbl:'Background', hex:'#0C0E1A'},
+              {bg:MM.surface, lbl:'Surface', hex:'#141622'},
+              {bg:MM.surfaceEl, lbl:'Elevated', hex:'#1C1F30'},
+              {bg:MM.surfaceHi, lbl:'High', hex:'#252840'},
+            ].map(s=><Swatch key={s.lbl} {...s}/>)}
+          </div>
+
+          <div style={{fontSize:12, fontWeight:700, letterSpacing:1.2, color:MM.tt, textTransform:'uppercase', marginBottom:14}}>Testo</div>
+          <div style={{display:'flex', flexDirection:'column', gap:6}}>
+            {[{c:MM.tp,lbl:'Primary'},{c:MM.ts,lbl:'Secondary'},{c:MM.tt,lbl:'Tertiary'}].map(t=>(
+              <div key={t.lbl} style={{display:'flex', alignItems:'center', gap:10}}>
+                <div style={{width:28, height:14, borderRadius:4, background:t.c}}/>
+                <span style={{fontSize:13, color:t.c}}>{t.lbl}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Column 2: Lines + Semantic */}
+        <div>
+          <div style={{fontSize:12, fontWeight:700, letterSpacing:1.2, color:MM.tt, textTransform:'uppercase', marginBottom:14}}>Colori Linee</div>
+          <div style={{display:'flex', gap:8, marginBottom:28, flexWrap:'wrap'}}>
+            {['m1','m2','m3','m4','m5'].map(l=>(
+              <div key={l} style={{textAlign:'center'}}>
+                <div style={{width:52, height:52, borderRadius:12, background:LINE_BG[l], display:'flex', alignItems:'center', justifyContent:'center', fontSize:16, fontWeight:800, color:LINE_TX[l]||'#fff'}}>{LINE_LBL[l]}</div>
+                <div style={{fontSize:9, color:MM.tt, marginTop:5, fontFamily:'monospace'}}>{LINE_BG[l]}</div>
+              </div>
+            ))}
+          </div>
+
+          <div style={{fontSize:12, fontWeight:700, letterSpacing:1.2, color:MM.tt, textTransform:'uppercase', marginBottom:14}}>Semantici</div>
+          <div style={{display:'flex', gap:8}}>
+            {[{c:MM.ok,lbl:'Success'},{c:MM.err,lbl:'Error'},{c:MM.warn,lbl:'Warning'}].map(s=>(
+              <div key={s.lbl} style={{
+                flex:1, borderRadius:10, padding:'10px 8px',
+                background:`${s.c}18`, border:`1px solid ${s.c}44`,
+                textAlign:'center',
+              }}>
+                <div style={{fontSize:12, fontWeight:700, color:s.c}}>{s.lbl}</div>
+                <div style={{fontSize:9, color:MM.tt, marginTop:3, fontFamily:'monospace'}}>{s.c}</div>
+              </div>
+            ))}
+          </div>
+
+          <div style={{marginTop:28}}>
+            <div style={{fontSize:12, fontWeight:700, letterSpacing:1.2, color:MM.tt, textTransform:'uppercase', marginBottom:14}}>Badge Linee</div>
+            <div style={{display:'flex', gap:10, alignItems:'flex-end', flexWrap:'wrap'}}>
+              {['m1','m2','m3','m4','m5'].map(l=>(
+                <div key={l} style={{display:'flex', flexDirection:'column', alignItems:'center', gap:6}}>
+                  <MMBadge line={l} size="lg"/>
+                  <MMBadge line={l} size="md"/>
+                  <MMBadge line={l} size="sm"/>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Column 3: Type + Components */}
+        <div>
+          <div style={{fontSize:12, fontWeight:700, letterSpacing:1.2, color:MM.tt, textTransform:'uppercase', marginBottom:14}}>Tipografia · Space Grotesk</div>
+          <div style={{display:'flex', flexDirection:'column', gap:12, marginBottom:28}}>
+            {[
+              {size:34, w:800, lbl:'Display / 34 800', text:'Metro Milano'},
+              {size:24, w:700, lbl:'Title / 24 700', text:'Garibaldi FS'},
+              {size:18, w:700, lbl:'Heading / 18 700', text:'Linee della fermata'},
+              {size:15, w:500, lbl:'Body / 15 500', text:'Impara la metro fermata per fermata'},
+              {size:13, w:400, lbl:'Small / 13 400', text:'Interscambio M1 · M3'},
+              {size:11, w:700, lbl:'Label / 11 700 CAPS', text:'FERMATE ADIACENTI', caps:true},
+            ].map(t=>(
+              <div key={t.lbl}>
+                <div style={{fontSize:t.size, fontWeight:t.w, color:MM.tp, textTransform:t.caps?'uppercase':undefined, letterSpacing:t.caps?1.2:undefined, lineHeight:1.2}}>{t.text}</div>
+                <div style={{fontSize:10, color:MM.tt, marginTop:2}}>{t.lbl}</div>
+              </div>
+            ))}
+          </div>
+
+          <div style={{fontSize:12, fontWeight:700, letterSpacing:1.2, color:MM.tt, textTransform:'uppercase', marginBottom:14}}>Bottoni</div>
+          <div style={{display:'flex', flexDirection:'column', gap:8}}>
+            {[
+              {lbl:'Calcola percorso', bg:MM.tp, c:MM.bg},
+              {lbl:'Mostra sulla mappa', bg:MM.surface, c:MM.tp, border:MM.border},
+              {lbl:'Verifica', bg:MM.ok+'22', c:MM.ok, border:MM.ok+'44'},
+              {lbl:'Disabilitato', bg:MM.surfaceEl, c:MM.tt, dis:true},
+            ].map(b=>(
+              <div key={b.lbl} style={{
+                height:44, borderRadius:12, paddingInline:16,
+                background:b.bg, color:b.c,
+                border: b.border ? `1px solid ${b.border}` : 'none',
+                display:'flex', alignItems:'center', justifyContent:'center',
+                fontSize:13, fontWeight:700, opacity:b.dis?0.4:1,
+              }}>{b.lbl}</div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Bottom row: chips + states */}
+      <div style={{marginTop:36, display:'grid', gridTemplateColumns:'1fr 1fr', gap:40}}>
+        <div>
+          <div style={{fontSize:12, fontWeight:700, letterSpacing:1.2, color:MM.tt, textTransform:'uppercase', marginBottom:14}}>Chip & Filtri</div>
+          <div style={{display:'flex', gap:8, flexWrap:'wrap'}}>
+            <MMChip label="Tutte" active/>
+            {['m1','m2','m3','m4','m5'].map(l=>(
+              <div key={l} style={{
+                height:36, minWidth:56, borderRadius:100, background:LINE_BG[l],
+                display:'flex', alignItems:'center', justifyContent:'center',
+                fontSize:13, fontWeight:700, color:LINE_TX[l]||'#fff',
+              }}>{LINE_LBL[l]}</div>
+            ))}
+            <MMChip label="Interscambi"/>
+            <MMChip label="Terminali"/>
+          </div>
+        </div>
+        <div>
+          <div style={{fontSize:12, fontWeight:700, letterSpacing:1.2, color:MM.tt, textTransform:'uppercase', marginBottom:14}}>Stati Quiz</div>
+          <div style={{display:'flex', gap:8}}>
+            {[
+              {lbl:'Normale', bg:MM.surface, b:MM.border, c:MM.ts},
+              {lbl:'Selezionato', bg:MM.surfaceHi, b:MM.borderMed, c:MM.tp},
+              {lbl:'Corretto', bg:'rgba(34,197,94,0.15)', b:'rgba(34,197,94,0.4)', c:MM.ok},
+              {lbl:'Errato', bg:'rgba(239,68,68,0.15)', b:'rgba(239,68,68,0.4)', c:MM.err},
+            ].map(s=>(
+              <div key={s.lbl} style={{
+                flex:1, height:52, borderRadius:12,
+                background:s.bg, border:`1.5px solid ${s.b}`,
+                display:'flex', alignItems:'center', justifyContent:'center',
+                fontSize:12, fontWeight:700, color:s.c,
+              }}>{s.lbl}</div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+Object.assign(window, {
+  HomeScreen, MappaScreen, LineeScreen, LineaDetailScreen,
+  FermateScreen, FermataDetailScreen, ImparaScreen, QuizScreen, PercorsoScreen,
+  DesignSystemScreen, MetroMapSVG,
+});
+
+</script>
+
+  <script type="text/babel">
+    const W = 390, H = 844;
+
+    const App = () => (
+      <DesignCanvas>
+        <DCSection id="ds" title="Design System" subtitle="Colori · Tipografia · Componenti · Stati">
+          <DCArtboard id="ds-main" label="Tokens & Components" width={980} height={720} style={{background: MM.bg}}>
+            <DesignSystemScreen/>
+          </DCArtboard>
+        </DCSection>
+
+        <DCSection id="screens" title="App Screens" subtitle="Mobile-first · 390×844 · Space Grotesk">
+          <DCArtboard id="home"       label="01 · Home"              width={W} height={H}><HomeScreen/></DCArtboard>
+          <DCArtboard id="mappa"      label="02 · Mappa"             width={W} height={H}><MappaScreen/></DCArtboard>
+          <DCArtboard id="linee"      label="03 · Linee"             width={W} height={H}><LineeScreen/></DCArtboard>
+          <DCArtboard id="linea-det"  label="04 · Dettaglio Linea"   width={W} height={H}><LineaDetailScreen/></DCArtboard>
+          <DCArtboard id="fermate"    label="05 · Fermate"           width={W} height={H}><FermateScreen/></DCArtboard>
+          <DCArtboard id="fermata-det" label="06 · Dettaglio Fermata" width={W} height={H}><FermataDetailScreen/></DCArtboard>
+          <DCArtboard id="impara"     label="07 · Hub Impara"        width={W} height={H}><ImparaScreen/></DCArtboard>
+          <DCArtboard id="quiz"       label="08 · Quiz"              width={W} height={H}><QuizScreen/></DCArtboard>
+          <DCArtboard id="percorso"   label="09 · Percorso"          width={W} height={H}><PercorsoScreen/></DCArtboard>
+        </DCSection>
+      </DesignCanvas>
+    );
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+  </script>
+</body>
+</html>

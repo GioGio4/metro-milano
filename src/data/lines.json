@@ -1,0 +1,292 @@
+[
+  {
+    "id": "m1",
+    "name": "M1",
+    "color": "#FF0000",
+    "textColor": "#FFFFFF",
+    "routes": [
+      {
+        "id": "bisceglie-sesto",
+        "percorsoRef": "100002",
+        "terminus": [
+          "Bisceglie",
+          "Sesto 1 Maggio FS"
+        ],
+        "stationCount": 27,
+        "stationIds": [
+          "bisceglie",
+          "inganni",
+          "primaticcio",
+          "bande-nere",
+          "gambara",
+          "de-angeli",
+          "wagner",
+          "pagano",
+          "conciliazione",
+          "cadorna-fn",
+          "cairoli",
+          "cordusio",
+          "duomo",
+          "san-babila",
+          "palestro",
+          "porta-venezia",
+          "lima",
+          "loreto",
+          "pasteur",
+          "rovereto",
+          "turro",
+          "gorla",
+          "precotto",
+          "villa-san-giovanni",
+          "sesto-marelli",
+          "sesto-rondo",
+          "sesto-1-maggio-fs"
+        ]
+      },
+      {
+        "id": "rho-sesto",
+        "percorsoRef": "100030",
+        "terminus": [
+          "Rho Fieramilano",
+          "Sesto 1 Maggio FS"
+        ],
+        "stationCount": 31,
+        "stationIds": [
+          "rho-fieramilano",
+          "pero",
+          "molino-dorino",
+          "san-leonardo",
+          "bonola",
+          "uruguay",
+          "lampugnano",
+          "qt8",
+          "lotto",
+          "amendola",
+          "buonarroti",
+          "pagano",
+          "conciliazione",
+          "cadorna-fn",
+          "cairoli",
+          "cordusio",
+          "duomo",
+          "san-babila",
+          "palestro",
+          "porta-venezia",
+          "lima",
+          "loreto",
+          "pasteur",
+          "rovereto",
+          "turro",
+          "gorla",
+          "precotto",
+          "villa-san-giovanni",
+          "sesto-marelli",
+          "sesto-rondo",
+          "sesto-1-maggio-fs"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "m2",
+    "name": "M2",
+    "color": "#007A4D",
+    "textColor": "#FFFFFF",
+    "routes": [
+      {
+        "id": "assago-forum-gessate",
+        "percorsoRef": "100053",
+        "terminus": [
+          "Assago Milanofiori Forum",
+          "Gessate"
+        ],
+        "stationCount": 31,
+        "stationIds": [
+          "assago-milanofiori-forum",
+          "assago-milanofiori-nord",
+          "famagosta",
+          "romolo",
+          "porta-genova-fs",
+          "sant-agostino",
+          "sant-ambrogio",
+          "cadorna-fn",
+          "lanza",
+          "moscova",
+          "garibaldi-fs",
+          "gioia",
+          "centrale-fs",
+          "caiazzo",
+          "loreto",
+          "piola",
+          "lambrate-fs",
+          "udine",
+          "cimiano",
+          "crescenzago",
+          "cascina-gobba",
+          "vimodrone",
+          "cascina-burrona",
+          "cernusco-sul-naviglio",
+          "villa-fiorita",
+          "cassina-de-pecchi",
+          "bussero",
+          "villa-pompea",
+          "gorgonzola",
+          "cascina-antonietta",
+          "gessate"
+        ]
+      },
+      {
+        "id": "abbiategrasso-cologno-nord",
+        "percorsoRef": "100047",
+        "terminus": [
+          "Abbiategrasso",
+          "Cologno Nord"
+        ],
+        "stationCount": 23,
+        "stationIds": [
+          "abbiategrasso",
+          "famagosta",
+          "romolo",
+          "porta-genova-fs",
+          "sant-agostino",
+          "sant-ambrogio",
+          "cadorna-fn",
+          "lanza",
+          "moscova",
+          "garibaldi-fs",
+          "gioia",
+          "centrale-fs",
+          "caiazzo",
+          "loreto",
+          "piola",
+          "lambrate-fs",
+          "udine",
+          "cimiano",
+          "crescenzago",
+          "cascina-gobba",
+          "cologno-sud",
+          "cologno-centro",
+          "cologno-nord"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "m3",
+    "name": "M3",
+    "color": "#FFCC00",
+    "textColor": "#1A1A1A",
+    "routes": [
+      {
+        "id": "comasina-san-donato",
+        "percorsoRef": "100081",
+        "terminus": [
+          "Comasina",
+          "San Donato"
+        ],
+        "stationCount": 21,
+        "stationIds": [
+          "comasina",
+          "affori-fn",
+          "affori-centro",
+          "dergano",
+          "maciachini",
+          "zara",
+          "sondrio",
+          "centrale-fs",
+          "repubblica",
+          "turati",
+          "montenapoleone",
+          "duomo",
+          "missori",
+          "crocetta",
+          "porta-romana",
+          "lodi-tibb",
+          "brenta",
+          "corvetto",
+          "porto-di-mare",
+          "rogoredo-fs",
+          "san-donato"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "m4",
+    "name": "M4",
+    "color": "#0066CC",
+    "textColor": "#FFFFFF",
+    "routes": [
+      {
+        "id": "san-cristoforo-linate",
+        "percorsoRef": "100164",
+        "terminus": [
+          "San Cristoforo",
+          "Linate Aeroporto"
+        ],
+        "stationCount": 21,
+        "stationIds": [
+          "san-cristoforo",
+          "segneri",
+          "gelsomini",
+          "frattini",
+          "tolstoj",
+          "bolivar",
+          "california",
+          "coni-zugna",
+          "sant-ambrogio",
+          "de-amicis",
+          "vetra",
+          "santa-sofia",
+          "sforza-policlinico",
+          "san-babila",
+          "tricolore",
+          "dateo",
+          "susa",
+          "argonne",
+          "stazione-forlanini",
+          "repetti",
+          "linate-aeroporto"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "m5",
+    "name": "M5",
+    "color": "#A000E6",
+    "textColor": "#FFFFFF",
+    "routes": [
+      {
+        "id": "san-siro-bignami",
+        "percorsoRef": "100084",
+        "terminus": [
+          "San Siro Stadio",
+          "Bignami Parco Nord"
+        ],
+        "stationCount": 19,
+        "stationIds": [
+          "san-siro-stadio",
+          "san-siro-ippodromo",
+          "segesta",
+          "lotto",
+          "portello",
+          "tre-torri",
+          "domodossola",
+          "gerusalemme",
+          "cenisio",
+          "monumentale",
+          "garibaldi-fs",
+          "isola",
+          "zara",
+          "marche",
+          "istria",
+          "ca-granda",
+          "bicocca",
+          "ponale",
+          "bignami-parco-nord"
+        ]
+      }
+    ]
+  }
+]

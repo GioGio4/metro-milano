@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Metro Milano — Handoff Tecnico</title>
+<style>
+:root {
+  --ink: #0F1117;
+  --ink2: #4B5061;
+  --ink3: #9095A8;
+  --bg: #F8F8FB;
+  --surface: #FFFFFF;
+  --border: #E4E5EE;
+  --accent: #1566B2;
+  --m1:#E2001A; --m2:#008836; --m3:#F5C300; --m4:#1566B2; --m5:#8B46B8;
+  --ok:#22C55E; --err:#EF4444; --warn:#F59E0B;
+  --code-bg: #0C0E1A;
+  --code-fg: #C9D1EE;
+  --sidebar-w: 260px;
+  --font: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  --mono: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+}
+* { box-sizing:border-box; margin:0; padding:0; }
+html { font-size:15px; }
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--ink);
+  display: flex;
+  min-height: 100vh;
+}
+
+/* ── Sidebar ──────────────────────────────────── */
+#sidebar {
+  width: var(--sidebar-w);
+  flex-shrink: 0;
+  position: fixed;
+  top: 0; left: 0; bottom: 0;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+}
+.sb-header {
+  padding: 20px 20px 14px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.sb-header .title { font-size: 13px; font-weight: 700; color: var(--ink); letter-spacing: 0.3px; }
+.sb-header .sub { font-size: 11px; color: var(--ink3); margin-top: 3px; }
+.sb-nav { padding: 10px 0 20px; flex: 1; }
+.sb-group { padding: 16px 20px 4px; font-size: 10px; font-weight: 700; letter-spacing: 1.3px; text-transform: uppercase; color: var(--ink3); }
+.sb-link {
+  display: block; padding: 7px 20px;
+  font-size: 13px; color: var(--ink2);
+  text-decoration: none; border-left: 2px solid transparent;
+  transition: all 0.12s;
+}
+.sb-link:hover { color: var(--ink); background: var(--bg); }
+.sb-link.active { color: var(--accent); border-left-color: var(--accent); font-weight: 600; background: #EEF4FF; }
+
+/* ── Main content ─────────────────────────────── */
+#main {
+  margin-left: var(--sidebar-w);
+  flex: 1;
+  max-width: 900px;
+  padding: 48px 56px 80px;
+}
+
+/* ── Sections ─────────────────────────────────── */
+.section { margin-bottom: 72px; scroll-margin-top: 32px; }
+.section-title {
+  font-size: 22px; font-weight: 700; color: var(--ink);
+  letter-spacing: -0.4px; margin-bottom: 6px;
+  padding-bottom: 14px; border-bottom: 1px solid var(--border);
+}
+.section-sub { font-size: 13px; color: var(--ink3); margin-bottom: 28px; margin-top: -8px; }
+h3 { font-size: 14px; font-weight: 700; color: var(--ink); margin: 28px 0 12px; letter-spacing: 0.1px; }
+h4 { font-size: 12px; font-weight: 700; color: var(--ink3); margin: 20px 0 8px; text-transform: uppercase; letter-spacing: 1px; }
+
+/* ── Code blocks ──────────────────────────────── */
+pre {
+  background: var(--code-bg);
+  border-radius: 10px;
+  padding: 16px 20px;
+  overflow-x: auto;
+  margin: 8px 0 16px;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--code-fg);
+  border: 1px solid rgba(255,255,255,0.06);
+}
+code { font-family: var(--mono); font-size: 12px; background: #ECEEF8; padding: 1px 5px; border-radius: 4px; color: #1255A0; }
+
+/* ── Tables ───────────────────────────────────── */
+table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 12px 0 20px; }
+th { text-align: left; padding: 8px 12px; background: var(--bg); font-size: 11px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; color: var(--ink3); border-bottom: 1px solid var(--border); }
+td { padding: 9px 12px; border-bottom: 1px solid var(--border); color: var(--ink); vertical-align: top; }
+tr:last-child td { border-bottom: none; }
+
+/* ── Cards / callouts ─────────────────────────── */
+.callout {
+  border-radius: 10px; padding: 14px 16px;
+  margin: 12px 0 20px; font-size: 13px; line-height: 1.6;
+  border: 1px solid;
+}
+.callout.info    { background: #EEF4FF; border-color: #BFCFEE; color: #1255A0; }
+.callout.warn    { background: #FFFBEB; border-color: #FDE68A; color: #92400E; }
+.callout.success { background: #F0FDF4; border-color: #BBF7D0; color: #166534; }
+.callout.note    { background: #F5F5FA; border-color: var(--border); color: var(--ink2); }
+.callout strong  { font-weight: 700; }
+
+/* ── Swatch row ───────────────────────────────── */
+.swatches { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 20px; }
+.swatch { border-radius: 8px; overflow: hidden; flex: 1; min-width: 70px; }
+.swatch-color { height: 40px; }
+.swatch-info { padding: 6px 8px; background: var(--surface); border: 1px solid var(--border); border-top: none; border-radius: 0 0 8px 8px; }
+.swatch-name { font-size: 11px; font-weight: 600; color: var(--ink); }
+.swatch-val { font-size: 10px; color: var(--ink3); font-family: var(--mono); }
+
+/* ── Line badges ──────────────────────────────── */
+.line-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 26px; height: 26px; border-radius: 50%;
+  font-size: 10px; font-weight: 800; color: #fff;
+  font-family: 'Space Grotesk', sans-serif;
+}
+
+/* ── Phase tags ───────────────────────────────── */
+.tag {
+  display: inline-block; padding: 2px 8px; border-radius: 20px;
+  font-size: 11px; font-weight: 700; margin-left: 8px;
+}
+.tag.p1  { background: #DBEAFE; color: #1E40AF; }
+.tag.p2  { background: #F3E8FF; color: #6B21A8; }
+.tag.p1b { background: #D1FAE5; color: #065F46; }
+
+/* ── Screen spec cards ────────────────────────── */
+.screen-card {
+  border: 1px solid var(--border);
+  border-radius: 12px; margin-bottom: 16px;
+  overflow: hidden;
+}
+.screen-card-header {
+  background: var(--bg); padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.screen-card-header strong { font-size: 14px; font-weight: 700; color: var(--ink); }
+.screen-card-body { padding: 14px 16px; }
+.spec-row { display: grid; grid-template-columns: 120px 1fr; gap: 10px; margin-bottom: 8px; font-size: 13px; }
+.spec-label { color: var(--ink3); font-weight: 600; padding-top: 1px; }
+.spec-val { color: var(--ink); line-height: 1.5; }
+
+/* ── Component box ────────────────────────────── */
+.comp-box {
+  border: 1px solid var(--border); border-radius: 10px;
+  padding: 16px; margin-bottom: 16px;
+  background: var(--surface);
+}
+.comp-title { font-size: 13px; font-weight: 700; color: var(--ink); margin-bottom: 10px; }
+
+/* ── Inline mono ──────────────────────────────── */
+.m { font-family: var(--mono); font-size: 12px; color: var(--accent); }
+
+/* ── Top anchor ───────────────────────────────── */
+.anchor { display: block; visibility: hidden; position: relative; top: -32px; }
+
+/* scrollbar */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+</style>
+</head>
+<body>
+
+<!-- ══ SIDEBAR ══════════════════════════════════════════════ -->
+<nav id="sidebar">
+  <div class="sb-header">
+    <div class="title">Metro Milano</div>
+    <div class="sub">Handoff Tecnico · Next.js + Tailwind</div>
+  </div>
+  <div class="sb-nav">
+    <div class="sb-group">Design System</div>
+    <a class="sb-link" href="#colors">Colori & Superfici</a>
+    <a class="sb-link" href="#typography">Tipografia</a>
+    <a class="sb-link" href="#spacing">Spaziature & Raggi</a>
+    <a class="sb-link" href="#shadows">Ombre & Bordi</a>
+    <a class="sb-link" href="#tailwind">tailwind.config.js</a>
+
+    <div class="sb-group">Componenti</div>
+    <a class="sb-link" href="#comp-badge">Badge Linee</a>
+    <a class="sb-link" href="#comp-chip">Chip & Filtri</a>
+    <a class="sb-link" href="#comp-button">Bottoni</a>
+    <a class="sb-link" href="#comp-input">Input & Search</a>
+    <a class="sb-link" href="#comp-card">Card & Surface</a>
+    <a class="sb-link" href="#comp-navbar">Bottom Navbar</a>
+    <a class="sb-link" href="#comp-states">Stati UI</a>
+
+    <div class="sb-group">Schermate</div>
+    <a class="sb-link" href="#s-home">Home</a>
+    <a class="sb-link" href="#s-mappa">Mappa</a>
+    <a class="sb-link" href="#s-linee">Linee</a>
+    <a class="sb-link" href="#s-linea-det">Dettaglio Linea</a>
+    <a class="sb-link" href="#s-fermate">Fermate</a>
+    <a class="sb-link" href="#s-fermata-det">Dettaglio Fermata</a>
+    <a class="sb-link" href="#s-impara">Hub Impara</a>
+    <a class="sb-link" href="#s-quiz">Quiz</a>
+
+    <div class="sb-group">Implementazione</div>
+    <a class="sb-link" href="#phases">Fasi & Priorità</a>
+    <a class="sb-link" href="#agent">Prompt per Codex</a>
+  </div>
+</nav>
+
+<!-- ══ MAIN ════════════════════════════════════════════════ -->
+<main id="main">
+
+<!-- ───────────────────────────────────────────────────────── -->
+<!-- INTRO -->
+<!-- ───────────────────────────────────────────────────────── -->
+<div class="section" style="margin-bottom:48px">
+  <div style="font-size:28px;font-weight:800;color:var(--ink);letter-spacing:-0.6px;margin-bottom:8px">
+    Metro Milano · Handoff Tecnico
+  </div>
+  <div style="font-size:14px;color:var(--ink3);margin-bottom:20px">
+    Design system + specifiche di implementazione per Next.js + Tailwind CSS
+  </div>
+  <div class="callout info">
+    <strong>Obiettivo:</strong> Questo documento descrive il redesign "Precision Underground" in modo implementabile. La logica dell'app non cambia — solo UI, stili e componenti. Progettato per essere passato direttamente a un coding agent (Codex, Claude).
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!-- DESIGN SYSTEM -->
+<!-- ═══════════════════════════════════════════════════════ -->
+
+<!-- COLORS -->
+<div class="section" id="colors">
+  <a class="anchor" id="a-colors"></a>
+  <div class="section-title">Colori & Superfici</div>
+  <div class="section-sub">Dark mode. Tema unico per l'app, nessun light mode in fase 1.</div>
+
+  <h3>Superfici (sfondo → primo piano)</h3>
+  <div class="swatches">
+    <div class="swatch"><div class="swatch-color" style="background:#0C0E1A"></div><div class="swatch-info"><div class="swatch-name">bg</div><div class="swatch-val">#0C0E1A</div></div></div>
+    <div class="swatch"><div class="swatch-color" style="background:#141622;border:1px solid #1e2030"></div><div class="swatch-info"><div class="swatch-name">surface</div><div class="swatch-val">#141622</div></div></div>
+    <div class="swatch"><div class="swatch-color" style="background:#1C1F30"></div><div class="swatch-info"><div class="swatch-name">surface-el</div><div class="swatch-val">#1C1F30</div></div></div>
+    <div class="swatch"><div class="swatch-color" style="background:#252840"></div><div class="swatch-info"><div class="swatch-name">surface-hi</div><div class="swatch-val">#252840</div></div></div>
+  </div>
+
+  <h3>Testo</h3>
+  <table>
+    <tr><th>Token</th><th>Valore</th><th>Uso</th></tr>
+    <tr><td><code>text-primary</code></td><td>#EEF0FA</td><td>Titoli, label attive, testi principali</td></tr>
+    <tr><td><code>text-secondary</code></td><td>#8890B0</td><td>Descrizioni, sottotitoli, metadati</td></tr>
+    <tr><td><code>text-tertiary</code></td><td>#555A75</td><td>Placeholder, label nav inattive, hint</td></tr>
+  </table>
+
+  <h3>Colori Linee ATM</h3>
+  <div class="swatches">
+    <div class="swatch"><div class="swatch-color" style="background:#E2001A"></div><div class="swatch-info"><div class="swatch-name">line-m1</div><div class="swatch-val">#E2001A</div></div></div>
+    <div class="swatch"><div class="swatch-color" style="background:#008836"></div><div class="swatch-info"><div class="swatch-name">line-m2</div><div class="swatch-val">#008836</div></div></div>
+    <div class="swatch"><div class="swatch-color" style="background:#F5C300"></div><div class="swatch-info"><div class="swatch-name">line-m3</div><div class="swatch-val">#F5C300</div></div></div>
+    <div class="swatch"><div class="swatch-color" style="background:#1566B2"></div><div class="swatch-info"><div class="swatch-name">line-m4</div><div class="swatch-val">#1566B2</div></div></div>
+    <div class="swatch"><div class="swatch-color" style="background:#8B46B8"></div><div class="swatch-info"><div class="swatch-name">line-m5</div><div class="swatch-val">#8B46B8</div></div></div>
+  </div>
+  <div class="callout note"><strong>Nota M3:</strong> il giallo #F5C300 richiede testo scuro (<code>#0C0E1A</code>) invece di bianco. Implementare con un helper <code>getLineTextColor(line)</code> che ritorna <code>'#0C0E1A'</code> per M3 e <code>'#ffffff'</code> per le altre.</div>
+
+  <h3>Colori Semantici</h3>
+  <table>
+    <tr><th>Token</th><th>Valore</th><th>Uso</th></tr>
+    <tr><td><code>success</code></td><td>#22C55E</td><td>Risposta corretta nel quiz, conferme</td></tr>
+    <tr><td><code>error</code></td><td>#EF4444</td><td>Risposta errata, errori di input</td></tr>
+    <tr><td><code>warning</code></td><td>#F59E0B</td><td>Badge PRO, streak, avvisi</td></tr>
+  </table>
+
+  <h3>Bordi</h3>
+  <table>
+    <tr><th>Token</th><th>Valore</th><th>Uso</th></tr>
+    <tr><td><code>border</code></td><td>rgba(255,255,255,0.07)</td><td>Bordi card standard, divisori</td></tr>
+    <tr><td><code>border-med</code></td><td>rgba(255,255,255,0.13)</td><td>Bordi elementi selezionati, focus ring</td></tr>
+  </table>
+</div>
+
+<!-- TYPOGRAPHY -->
+<div class="section" id="typography">
+  <a class="anchor"></a>
+  <div class="section-title">Tipografia</div>
+  <div class="section-sub">Font unico: Space Grotesk (Google Fonts) · pesi usati: 400, 500, 600, 700, 800</div>
+
+  <pre>/* globals.css o layout.tsx */
+import { Space_Grotesk } from 'next/font/google';
+
+export const spaceGrotesk = Space_Grotesk({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700', '800'],
+  variable: '--font-sans',
+});</pre>
+
+  <h3>Scala tipografica</h3>
+  <table>
+    <tr><th>Nome</th><th>Size / Weight</th><th>Line-height</th><th>Uso</th></tr>
+    <tr><td>Display</td><td>34px / 800</td><td>1.1</td><td>Titolo app (Home header)</td></tr>
+    <tr><td>Title XL</td><td>28–30px / 700–800</td><td>1.15</td><td>Nome linea (M2 dettaglio), station hero</td></tr>
+    <tr><td>Title</td><td>24–26px / 700</td><td>1.2</td><td>Page title (Mappa, Linee, Quiz station)</td></tr>
+    <tr><td>Heading</td><td>18–20px / 700</td><td>1.3</td><td>Card header, section heading</td></tr>
+    <tr><td>Body Strong</td><td>15px / 600–700</td><td>1.4</td><td>Nome fermata in lista, label bottone</td></tr>
+    <tr><td>Body</td><td>14–15px / 400–500</td><td>1.5</td><td>Testo descrittivo, route info</td></tr>
+    <tr><td>Small</td><td>12–13px / 400–500</td><td>1.5</td><td>Metadati, contatori fermate</td></tr>
+    <tr><td>Label</td><td>10–11px / 700</td><td>1.3</td><td>Section label uppercase, nav label</td></tr>
+    <tr><td>Micro</td><td>9–10px / 600</td><td>1.2</td><td>Badge PRO, chip testo very small</td></tr>
+  </table>
+
+  <div class="callout note">Usare <code>tracking-tight</code> (letter-spacing: -0.5px) per tutti i titoli ≥ 22px. Usare <code>tracking-widest</code> per le label uppercase (≈ 1.2px).</div>
+</div>
+
+<!-- SPACING -->
+<div class="section" id="spacing">
+  <a class="anchor"></a>
+  <div class="section-title">Spaziature & Raggi</div>
+
+  <h3>Padding pagina</h3>
+  <table>
+    <tr><th>Contesto</th><th>Valore</th><th>Tailwind</th></tr>
+    <tr><td>Padding orizzontale pagina</td><td>16–22px</td><td><code>px-4</code> / <code>px-5</code></td></tr>
+    <tr><td>Padding top content (sotto status bar)</td><td>8px</td><td><code>pt-2</code></td></tr>
+    <tr><td>Gap tra card in lista</td><td>8–12px</td><td><code>gap-2</code> / <code>gap-3</code></td></tr>
+    <tr><td>Gap tra sezioni</td><td>20–28px</td><td><code>mt-5</code> / <code>mt-7</code></td></tr>
+    <tr><td>Padding interno card</td><td>14–20px</td><td><code>p-4</code> / <code>p-5</code></td></tr>
+    <tr><td>Altezza bottom nav</td><td>80px</td><td><code>h-20</code></td></tr>
+    <tr><td>Altezza status bar (safe area)</td><td>44px</td><td><code>pt-safe</code> / env(safe-area-inset-top)</td></tr>
+  </table>
+
+  <h3>Border Radius</h3>
+  <table>
+    <tr><th>Token</th><th>Valore</th><th>Uso</th></tr>
+    <tr><td><code>rounded-lg</code> (custom: 12px)</td><td>12px</td><td>Bottoni piccoli, input, chip larghi</td></tr>
+    <tr><td><code>rounded-xl</code> (custom: 14–16px)</td><td>14–16px</td><td>Bottoni primari, info card</td></tr>
+    <tr><td><code>rounded-2xl</code> (custom: 18px)</td><td>18px</td><td>Card lista (linee, fermate)</td></tr>
+    <tr><td><code>rounded-[20px]</code></td><td>20px</td><td>Card hero home, dettaglio fermata hero</td></tr>
+    <tr><td><code>rounded-full</code></td><td>9999px</td><td>Badge linee, chip filtro, pill</td></tr>
+  </table>
+</div>
+
+<!-- SHADOWS -->
+<div class="section" id="shadows">
+  <a class="anchor"></a>
+  <div class="section-title">Ombre & Bordi</div>
+  <div class="callout note">Le ombre sono usate con parsimonia. Il sistema di elevazione si basa principalmente sul <strong>contrasto di sfondo</strong> (bg → surface → surface-el) più che sulle box-shadow.</div>
+
+  <table>
+    <tr><th>Nome</th><th>Valore CSS</th><th>Uso</th></tr>
+    <tr><td>shadow-card</td><td>0 1px 0 rgba(255,255,255,0.04) inset, 0 2px 8px rgba(0,0,0,0.3)</td><td>Card elevate, modal bottom sheet</td></tr>
+    <tr><td>shadow-nav</td><td>0 -1px 0 rgba(255,255,255,0.07)</td><td>Bottom nav (solo bordo top)</td></tr>
+    <tr><td>glow-line</td><td>0 0 12px rgba(COLOR, 0.3)</td><td>Dot interscambio mappa, stati selezionati</td></tr>
+  </table>
+
+  <pre>// tailwind.config.js — extend.boxShadow
+boxShadow: {
+  'card': '0 1px 0 rgba(255,255,255,0.04) inset, 0 2px 8px rgba(0,0,0,0.3)',
+  'nav':  '0 -1px 0 rgba(255,255,255,0.07)',
+},</pre>
+</div>
+
+<!-- TAILWIND CONFIG -->
+<div class="section" id="tailwind">
+  <a class="anchor"></a>
+  <div class="section-title">tailwind.config.js — Completo</div>
+  <pre>/** @type {import('tailwindcss').Config} */
+module.exports = {
+  content: ['./app/**/*.{js,ts,jsx,tsx}', './components/**/*.{js,ts,jsx,tsx}'],
+  theme: {
+    extend: {
+      fontFamily: {
+        sans: ['var(--font-sans)', 'system-ui', 'sans-serif'],
+      },
+      colors: {
+        // Superfici
+        bg:           '#0C0E1A',
+        surface:      '#141622',
+        'surface-el': '#1C1F30',
+        'surface-hi': '#252840',
+        // Testo
+        'text-primary':   '#EEF0FA',
+        'text-secondary': '#8890B0',
+        'text-tertiary':  '#555A75',
+        // Bordi (usa opacity modifier: border-white/7)
+        // Linee
+        'm1': '#E2001A',
+        'm2': '#008836',
+        'm3': '#F5C300',
+        'm4': '#1566B2',
+        'm5': '#8B46B8',
+        // Semantici
+        success: '#22C55E',
+        error:   '#EF4444',
+        warning: '#F59E0B',
+      },
+      borderRadius: {
+        DEFAULT: '8px',
+        'md':   '12px',
+        'lg':   '14px',
+        'xl':   '18px',
+        '2xl':  '20px',
+      },
+      boxShadow: {
+        'card': '0 1px 0 rgba(255,255,255,0.04) inset, 0 2px 8px rgba(0,0,0,0.3)',
+        'nav':  '0 -1px 0 rgba(255,255,255,0.07)',
+      },
+    },
+  },
+  plugins: [],
+};</pre>
+
+  <h3>CSS Variables globali (globals.css)</h3>
+  <pre>@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Superfici */
+  --color-bg:          #0C0E1A;
+  --color-surface:     #141622;
+  --color-surface-el:  #1C1F30;
+  --color-surface-hi:  #252840;
+  /* Bordi */
+  --color-border:      rgba(255,255,255,0.07);
+  --color-border-med:  rgba(255,255,255,0.13);
+  /* Linee */
+  --color-m1: #E2001A;
+  --color-m2: #008836;
+  --color-m3: #F5C300;
+  --color-m4: #1566B2;
+  --color-m5: #8B46B8;
+}
+
+/* Safe area per iOS */
+.pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); }
+.pt-safe { padding-top:    env(safe-area-inset-top,    44px); }</pre>
+
+  <h3>Helper: colori linea</h3>
+  <pre>// lib/lines.ts
+export const LINE_COLORS: Record<string, string> = {
+  m1: '#E2001A', m2: '#008836', m3: '#F5C300', m4: '#1566B2', m5: '#8B46B8',
+};
+export const LINE_LABELS: Record<string, string> = {
+  m1: 'M1', m2: 'M2', m3: 'M3', m4: 'M4', m5: 'M5',
+};
+// M3 usa testo scuro su sfondo giallo
+export function getLineTextColor(lineId: string): string {
+  return lineId === 'm3' ? '#0C0E1A' : '#ffffff';
+}
+export function getLineBg(lineId: string): string {
+  return LINE_COLORS[lineId] ?? '#555555';
+}</pre>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!-- COMPONENTI -->
+<!-- ═══════════════════════════════════════════════════════ -->
+
+<!-- BADGE -->
+<div class="section" id="comp-badge">
+  <a class="anchor"></a>
+  <div class="section-title">Componente: Badge Linea</div>
+  <div class="section-sub">Usato ovunque per identificare M1–M5. Tre taglie.</div>
+
+  <pre>// components/LineBadge.tsx
+interface Props {
+  line: 'm1'|'m2'|'m3'|'m4'|'m5';
+  size?: 'sm' | 'md' | 'lg';
+}
+
+const sizeMap = {
+  sm: 'w-[22px] h-[22px] text-[9px]',
+  md: 'w-7 h-7 text-[11px]',        // 28px
+  lg: 'w-9 h-9 text-[14px]',        // 36px
+};
+
+export function LineBadge({ line, size = 'md' }: Props) {
+  return (
+    &lt;span
+      className={`inline-flex items-center justify-center rounded-full
+        font-bold shrink-0 font-sans ${sizeMap[size]}`}
+      style={{
+        background: getLineBg(line),
+        color: getLineTextColor(line),
+      }}
+    &gt;
+      {LINE_LABELS[line]}
+    &lt;/span&gt;
+  );
+}</pre>
+
+  <h4>Varianti di display</h4>
+  <table>
+    <tr><th>Size</th><th>px</th><th>Uso</th></tr>
+    <tr><td>sm</td><td>22px / 9px</td><td>Liste fermate, adiacenti, step percorso</td></tr>
+    <tr><td>md</td><td>28px / 11px</td><td>Card linee, dettaglio fermata, quiz buttons</td></tr>
+    <tr><td>lg</td><td>36px / 14px</td><td>Header dettaglio linea, design system</td></tr>
+  </table>
+</div>
+
+<!-- CHIP -->
+<div class="section" id="comp-chip">
+  <a class="anchor"></a>
+  <div class="section-title">Componente: Chip & Filtri</div>
+
+  <pre>// components/FilterChip.tsx
+interface Props {
+  label: string;
+  active?: boolean;
+  line?: 'm1'|'m2'|'m3'|'m4'|'m5';
+  size?: 'sm' | 'md';
+  onClick?: () => void;
+}
+
+export function FilterChip({ label, active, line, size='md', onClick }: Props) {
+  const h = size === 'sm' ? 'h-[30px] px-3 text-xs' : 'h-9 px-4 text-[13px]';
+
+  const activeBg = line
+    ? { background: getLineBg(line), color: getLineTextColor(line) }
+    : { background: '#EEF0FA',       color: '#0C0E1A' };
+
+  const inactiveSt = {
+    background: '#1C1F30',
+    color: '#8890B0',
+    border: '1px solid rgba(255,255,255,0.07)',
+  };
+
+  return (
+    &lt;button
+      onClick={onClick}
+      className={`inline-flex items-center justify-center rounded-full
+        font-semibold shrink-0 whitespace-nowrap cursor-pointer
+        transition-all duration-100 ${h}`}
+      style={active ? activeBg : inactiveSt}
+    &gt;
+      {label}
+    &lt;/button&gt;
+  );
+}</pre>
+
+  <h4>Note implementazione</h4>
+  <div class="callout note">
+    I chip filtro linea (M1–M5) usano direttamente il colore della linea come background quando attivi. La riga di chip va in un <code>&lt;div className="flex gap-2 overflow-x-auto scrollbar-none px-4"&gt;</code> con <code>[-ms-overflow-style:none]</code> per nascondere la scrollbar.
+  </div>
+</div>
+
+<!-- BUTTONS -->
+<div class="section" id="comp-button">
+  <a class="anchor"></a>
+  <div class="section-title">Componente: Bottoni</div>
+
+  <pre>// Varianti base (da implementare come Button component o classi dirette)
+
+// Primary — azione principale (calcola, verifica)
+className="h-[52px] px-5 rounded-[14px] bg-text-primary text-bg
+           text-[15px] font-bold w-full transition-opacity
+           disabled:opacity-40"
+
+// Secondary — azione secondaria
+className="h-[52px] px-5 rounded-[14px] bg-surface text-text-primary
+           border border-white/[0.07] text-[15px] font-bold
+           transition-opacity disabled:opacity-40"
+
+// Success state (post-verifica corretta)
+className="h-[52px] px-5 rounded-[14px] bg-success/15 text-success
+           border border-success/40 text-[15px] font-bold"
+
+// Danger/Error state
+className="h-[52px] px-5 rounded-[14px] bg-error/15 text-error
+           border border-error/40 text-[15px] font-bold"
+
+// Ghost (azioni secondarie leggere)
+className="h-[46px] px-4 rounded-[12px] bg-surface border border-white/[0.07]
+           text-text-secondary text-[14px] font-semibold
+           flex items-center gap-2"</pre>
+
+  <h4>Altezze standard</h4>
+  <table>
+    <tr><th>Tipo</th><th>h</th><th>Radius</th></tr>
+    <tr><td>Bottone primario full-width</td><td>52px</td><td>14px</td></tr>
+    <tr><td>Bottone secondario / ghost</td><td>46–52px</td><td>12–14px</td></tr>
+    <tr><td>Bottone inline (es. "Inverti")</td><td>46px</td><td>12px</td></tr>
+    <tr><td>Chip/pill azione</td><td>34–36px</td><td>100px</td></tr>
+  </table>
+</div>
+
+<!-- INPUT -->
+<div class="section" id="comp-input">
+  <a class="anchor"></a>
+  <div class="section-title">Componente: Input & Search Bar</div>
+
+  <pre>// Search bar (Fermate, Percorso)
+&lt;div className="flex items-center gap-2.5 h-[46px] px-3.5
+                bg-surface rounded-[14px] border border-white/[0.07]"&gt;
+  &lt;SearchIcon className="w-4 h-4 text-text-tertiary shrink-0"/&gt;
+  &lt;input
+    className="flex-1 bg-transparent text-[14px] text-text-primary
+               placeholder:text-text-tertiary outline-none"
+    placeholder="Cerca fermata..."
+  /&gt;
+&lt;/div&gt;
+
+// Select / Dropdown (Percorso — origine/destinazione)
+&lt;div className="bg-surface rounded-[14px] border border-white/[0.07]
+                px-4 py-3 flex items-center gap-3"&gt;
+  &lt;div className="w-2.5 h-2.5 rounded-full shrink-0"
+       style={{ background: lineColor }}/&gt;
+  &lt;div className="flex-1"&gt;
+    &lt;div className="text-[10px] font-bold uppercase tracking-[1px]
+                    text-text-tertiary mb-0.5"&gt;ORIGINE&lt;/div&gt;
+    &lt;div className="text-[15px] font-bold text-text-primary"&gt;
+      {selectedStation}
+    &lt;/div&gt;
+  &lt;/div&gt;
+  &lt;ChevronRightIcon className="w-4 h-4 text-text-tertiary"/&gt;
+&lt;/div&gt;</pre>
+
+  <div class="callout note">Non usare <code>&lt;select&gt;</code> nativo — aprire una bottom sheet con lista di fermate per mantenere l'estetica.</div>
+</div>
+
+<!-- CARD -->
+<div class="section" id="comp-card">
+  <a class="anchor"></a>
+  <div class="section-title">Componente: Card & Superfici</div>
+
+  <h3>Tipi di card</h3>
+  <table>
+    <tr><th>Tipo</th><th>Background</th><th>Border</th><th>Radius</th><th>Uso</th></tr>
+    <tr><td>Card base</td><td>surface</td><td>white/7</td><td>18px</td><td>Linee, Fermate lista</td></tr>
+    <tr><td>Card elevata</td><td>surface-el</td><td>white/7</td><td>16px</td><td>Info box, stats</td></tr>
+    <tr><td>Card hero</td><td>gradient linea</td><td>nessun</td><td>20px</td><td>Home cards, fermata hero</td></tr>
+    <tr><td>Card quiz</td><td>surface-hi</td><td>white/13 se selezionato</td><td>14px</td><td>Opzioni risposta</td></tr>
+    <tr><td>Card CTA</td><td>surface-el</td><td>white/7</td><td>16px</td><td>Allenati, percorso suggerito</td></tr>
+  </table>
+
+  <h3>Card hero Home (gradienti)</h3>
+  <pre>// Gradienti per le card home (da usare come style.background)
+const HOME_GRADIENTS = {
+  mappa:    'linear-gradient(135deg, #B8001A 0%, #8A0012 100%)',
+  linee:    'linear-gradient(135deg, #007030 0%, #004D20 100%)',
+  fermate:  'linear-gradient(135deg, #1255A0 0%, #0C3D78 100%)',
+  impara:   'linear-gradient(135deg, #7038A0 0%, #502878 100%)',
+  percorso: 'linear-gradient(135deg, #C07A00 0%, #8A5500 100%)',
+};</pre>
+</div>
+
+<!-- NAVBAR -->
+<div class="section" id="comp-navbar">
+  <a class="anchor"></a>
+  <div class="section-title">Componente: Bottom Navbar</div>
+
+  <pre>// components/BottomNav.tsx
+// Tab: home | mappa | linee | fermate | impara
+
+export function BottomNav({ active }: { active: TabId }) {
+  return (
+    &lt;nav className="fixed bottom-0 left-0 right-0 h-20
+                    bg-surface shadow-nav
+                    flex items-start pt-2 pb-safe z-50"&gt;
+      {NAV_ITEMS.map(item =&gt; (
+        &lt;Link key={item.id} href={item.href}
+          className="flex-1 flex flex-col items-center gap-[3px] pt-1"
+        &gt;
+          &lt;item.Icon
+            className="w-[22px] h-[22px]"
+            color={active === item.id ? '#EEF0FA' : '#555A75'}
+          /&gt;
+          &lt;span className={`text-[10px] tracking-[0.3px]
+            ${active === item.id
+              ? 'text-text-primary font-semibold'
+              : 'text-text-tertiary font-normal'}`}
+          &gt;
+            {item.label}
+          &lt;/span&gt;
+          {active === item.id &amp;&amp; (
+            &lt;div className="w-[18px] h-[2px] rounded-full bg-text-primary mt-0.5"/&gt;
+          )}
+        &lt;/Link&gt;
+      ))}
+    &lt;/nav&gt;
+  );
+}</pre>
+
+  <h4>Note implementazione</h4>
+  <div class="callout note">
+    <strong>Safe area iOS:</strong> aggiungere <code>padding-bottom: env(safe-area-inset-bottom)</code> alla navbar. Il contenuto principale deve avere <code>pb-20</code> + safe area.<br/>
+    <strong>Icone:</strong> usare Lucide React o Heroicons. Tratti stroke, non filled. StrokeWidth: 2.
+  </div>
+</div>
+
+<!-- STATES -->
+<div class="section" id="comp-states">
+  <a class="anchor"></a>
+  <div class="section-title">Stati UI</div>
+
+  <h3>Stati bottone quiz</h3>
+  <table>
+    <tr><th>Stato</th><th>Background</th><th>Border</th><th>Testo</th></tr>
+    <tr><td>Normale</td><td>surface (#141622)</td><td>white/7</td><td>text-secondary</td></tr>
+    <tr><td>Selezionato</td><td>surface-hi (#252840)</td><td>white/13</td><td>text-primary</td></tr>
+    <tr><td>Corretto</td><td>success/15</td><td>success/40</td><td>#22C55E</td></tr>
+    <tr><td>Errato</td><td>error/15</td><td>error/40</td><td>#EF4444</td></tr>
+    <tr><td>Disabilitato</td><td>surface-el</td><td>white/7</td><td>text-tertiary (opacity 40%)</td></tr>
+  </table>
+
+  <h3>Stati generali</h3>
+  <table>
+    <tr><th>Stato</th><th>Pattern</th></tr>
+    <tr><td>Hover (desktop)</td><td>Aumenta opacity del background del 10–15% o aggiunge <code>bg-white/5</code></td></tr>
+    <tr><td>Active/Press</td><td>Scala lieve: <code>active:scale-[0.97]</code> con transition 100ms</td></tr>
+    <tr><td>Focus</td><td>Ring: <code>focus-visible:ring-2 focus-visible:ring-white/20</code></td></tr>
+    <tr><td>Loading</td><td>Pulse opacity su skeleton in surface-el. Niente spinner per azioni veloci.</td></tr>
+    <tr><td>Empty state</td><td>Icona centrata in text-tertiary + testo secondary, nessun bordo</td></tr>
+  </table>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!-- SCREENS -->
+<!-- ═══════════════════════════════════════════════════════ -->
+
+<!-- HOME -->
+<div class="section" id="s-home">
+  <a class="anchor"></a>
+  <div class="section-title">Schermata: Home</div>
+  <div class="section-sub">Route: <code>/</code> — File: <code>app/page.tsx</code></div>
+
+  <div class="screen-card">
+    <div class="screen-card-header">
+      <strong>Layout struttura</strong>
+      <span class="tag p1">Phase 1</span>
+    </div>
+    <div class="screen-card-body">
+      <div class="spec-row"><div class="spec-label">Struttura</div><div class="spec-val">Scrollview verticale + BottomNav fixed</div></div>
+      <div class="spec-row"><div class="spec-label">Header</div><div class="spec-val">StatusBar (44px) + wordmark "Metro Milano" (34px/800) + 5 strip colorate linee (4px h) + subtitle + lang toggle</div></div>
+      <div class="spec-row"><div class="spec-label">Cards grid</div><div class="spec-val">Grid 2 colonne, gap 12px, ultime 2 righe: [Mappa, Linee] [Fermate, Impara] + full-width [Percorso]</div></div>
+      <div class="spec-row"><div class="spec-label">Card home</div><div class="spec-val">Gradient background, radius 20px, padding 20px. Titolo 22px/700 bianco + desc 12px rgba(255,255,255,0.72). Icona SVG decorativa (opacity 0.18) top-right.</div></div>
+      <div class="spec-row"><div class="spec-label">Responsive</div><div class="spec-val">Mobile: 2 colonne. Desktop (≥768px): 3 colonne o layout sidebar.</div></div>
+    </div>
+  </div>
+
+  <h4>Note implementazione</h4>
+  <div class="callout note">
+    Il strip dei 5 colori linea sotto il titolo è <code>flex gap-1.5</code> con 5 <code>div</code> da <code>w-7 h-1 rounded-full</code> colorati M1–M5. Non è un componente, va inline nel header.
+  </div>
+  <pre>// Struttura JSX Home
+&lt;main className="bg-bg min-h-screen pb-20"&gt;
+  &lt;StatusBar /&gt;
+  &lt;div className="px-5 pt-2 flex justify-between items-start"&gt;
+    &lt;div&gt;
+      &lt;h1 className="text-[34px] font-extrabold text-text-primary tracking-tight"&gt;
+        Metro Milano
+      &lt;/h1&gt;
+      &lt;div className="flex gap-1.5 mt-2"&gt;
+        {LINES.map(l =&gt; &lt;div key={l} className="w-7 h-1 rounded-full"
+          style={{background: getLineBg(l)}}/&gt;)}
+      &lt;/div&gt;
+      &lt;p className="text-[14px] text-text-secondary mt-2.5 leading-snug"&gt;
+        Impara la metropolitana,&lt;br/&gt;fermata per fermata.
+      &lt;/p&gt;
+    &lt;/div&gt;
+    &lt;LangToggle /&gt;
+  &lt;/div&gt;
+  &lt;div className="grid grid-cols-2 gap-3 px-4 mt-6"&gt;
+    {HOME_CARDS.map(card =&gt; &lt;HomeCard key={card.id} {...card} /&gt;)}
+  &lt;/div&gt;
+  &lt;BottomNav active="home" /&gt;
+&lt;/main&gt;</pre>
+</div>
+
+<!-- MAPPA -->
+<div class="section" id="s-mappa">
+  <a class="anchor"></a>
+  <div class="section-title">Schermata: Mappa</div>
+  <div class="section-sub">Route: <code>/mappa</code></div>
+
+  <div class="screen-card">
+    <div class="screen-card-header">
+      <strong>Layout struttura</strong>
+      <span class="tag p1">Phase 1</span>
+    </div>
+    <div class="screen-card-body">
+      <div class="spec-row"><div class="spec-label">Struttura</div><div class="spec-val">Pagina con scroll verticale. Header fisso in alto, filtri chips, container mappa con altezza fissa (non scroll infinito).</div></div>
+      <div class="spec-row"><div class="spec-label">Filtri</div><div class="spec-val">HScrollable row: chip "Tutte" + 5 pill linea colorati. Stato active filtro → evidenzia solo quella linea nella mappa (opacity 0.2 sulle altre).</div></div>
+      <div class="spec-row"><div class="spec-label">Mappa</div><div class="spec-val">SVG schematico in container <code>bg-surface rounded-[20px] border border-white/7 overflow-hidden h-[520px]</code>. Il viewBox SVG è manipolabile con pan/zoom (libreria: react-zoom-pan-pinch).</div></div>
+      <div class="spec-row"><div class="spec-label">Interazione</div><div class="spec-val">Tap su fermata → tooltip o bottom sheet con nome + badge linee + link a dettaglio. Le stazioni di interscambio hanno dot più grandi (r=7 vs r=4).</div></div>
+    </div>
+  </div>
+
+  <h4>Note implementazione</h4>
+  <div class="callout warn">
+    <strong>Fase 1:</strong> SVG statico embedded con <code>react-zoom-pan-pinch</code> per zoom/pan touch. <br/>
+    <strong>Fase 2:</strong> Sostituire con Mapbox o canvas custom per zoom ad alta fedeltà con label dinamiche.
+  </div>
+  <pre>// Filtro linea — logica
+const [activeLine, setActiveLine] = useState&lt;string | null&gt;(null);
+
+// Sulla mappa SVG:
+// Per ogni path linea:
+opacity={activeLine === null || activeLine === line.id ? 1 : 0.15}
+// Transition 200ms per fluidità.</pre>
+</div>
+
+<!-- LINEE -->
+<div class="section" id="s-linee">
+  <a class="anchor"></a>
+  <div class="section-title">Schermata: Linee</div>
+  <div class="section-sub">Route: <code>/linee</code></div>
+
+  <div class="screen-card">
+    <div class="screen-card-header"><strong>Layout struttura</strong><span class="tag p1">Phase 1</span></div>
+    <div class="screen-card-body">
+      <div class="spec-row"><div class="spec-label">Struttura</div><div class="spec-val">Lista verticale di 5 card, una per linea. Ogni card ha header colorato + sezione percorsi.</div></div>
+      <div class="spec-row"><div class="spec-label">Card linea</div><div class="spec-val">Header: bg colore linea, numero linea 32px/800 + percorsi count. Body (bg surface): lista percorsi separati da divider. Ogni percorso: FROM ↔ TO + pill "N fermate".</div></div>
+      <div class="spec-row"><div class="spec-label">Tap su card</div><div class="spec-val">Naviga a <code>/linee/[id]</code>. Il tap è sull'intera card. Icona chevron top-right.</div></div>
+      <div class="spec-row"><div class="spec-label">Radius</div><div class="spec-val">Card radius 18px. Header e body sono figli della card — il clip è sull'outer div con overflow-hidden.</div></div>
+    </div>
+  </div>
+
+  <pre>// Struttura card linea
+&lt;Link href={`/linee/${line.id}`}&gt;
+  &lt;div className="rounded-[18px] overflow-hidden border border-white/7"&gt;
+    {/* Header colorato */}
+    &lt;div className="px-[18px] py-3.5 flex items-center justify-between"
+         style={{background: getLineBg(line.id)}}&gt;
+      &lt;div className="flex items-center gap-3"&gt;
+        &lt;span className="text-[32px] font-extrabold tracking-tighter"
+              style={{color: getLineTextColor(line.id)}}&gt;
+          {LINE_LABELS[line.id]}
+        &lt;/span&gt;
+        &lt;span className="text-[12px] font-medium opacity-80"
+              style={{color: getLineTextColor(line.id)}}&gt;
+          {line.routes.length} percorsi
+        &lt;/span&gt;
+      &lt;/div&gt;
+      &lt;ChevronRight .../&gt;
+    &lt;/div&gt;
+    {/* Percorsi */}
+    &lt;div className="bg-surface divide-y divide-white/7"&gt;
+      {line.routes.map(route =&gt; (
+        &lt;RouteRow key={route.id} route={route} /&gt;
+      ))}
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/Link&gt;</pre>
+</div>
+
+<!-- DETTAGLIO LINEA -->
+<div class="section" id="s-linea-det">
+  <a class="anchor"></a>
+  <div class="section-title">Schermata: Dettaglio Linea</div>
+  <div class="section-sub">Route: <code>/linee/[id]</code></div>
+
+  <div class="screen-card">
+    <div class="screen-card-header"><strong>Layout struttura</strong><span class="tag p1">Phase 1</span></div>
+    <div class="screen-card-body">
+      <div class="spec-row"><div class="spec-label">Header</div><div class="spec-val">Background pieno col colore linea. StatusBar light (testo scuro/bianco a seconda della linea). Numero linea 42px/800 + badge percorsi + testo terminali.</div></div>
+      <div class="spec-row"><div class="spec-label">Lista fermate</div><div class="spec-val">Timeline verticale: barra verticale colorata (3px, gradiente colore linea) con dot per ogni fermata. Dot interscambio: più grande + bordo. Badge linea adiacente a destra.</div></div>
+      <div class="spec-row"><div class="spec-label">Interazione</div><div class="spec-val">Tap su fermata → naviga a <code>/fermate/[id]</code>.</div></div>
+      <div class="spec-row"><div class="spec-label">Selettore percorso</div><div class="spec-val">Se la linea ha 2 percorsi (M1, M2): tab o segmented control in cima alla lista per passare da un ramo all'altro.</div></div>
+    </div>
+  </div>
+
+  <pre>// Timeline fermata
+&lt;div className="relative pl-14"&gt;
+  {/* Barra verticale */}
+  &lt;div className="absolute left-[33px] top-0 bottom-0 w-[3px] rounded-full opacity-60"
+       style={{background: `linear-gradient(to bottom,
+         ${getLineBg(lineId)}40, ${getLineBg(lineId)}, ${getLineBg(lineId)}40)`}}/&gt;
+
+  {stops.map((stop, i) =&gt; {
+    const isTerminal    = i === 0 || i === stops.length - 1;
+    const isInterchange = stop.lines.length &gt; 1;
+    return (
+      &lt;Link key={stop.id} href={`/fermate/${stop.id}`}&gt;
+        &lt;div className="flex items-center gap-3 py-2.5 pr-4"&gt;
+          {/* Dot */}
+          &lt;div className="absolute left-[27px] flex items-center justify-center"&gt;
+            &lt;div className={`rounded-full border-2 border-surface
+              ${isInterchange ? 'w-[15px] h-[15px] bg-white'
+                              : 'w-[9px]  h-[9px]  bg-surface-el'}`}
+                 style={{borderColor: getLineBg(lineId)}}/&gt;
+          &lt;/div&gt;
+          {/* Label */}
+          &lt;span className={`text-[14px] ${isTerminal ? 'font-bold text-text-primary'
+                                                       : 'font-medium text-text-primary'}`}&gt;
+            {stop.name}
+          &lt;/span&gt;
+          {/* Badge linee adiacenti */}
+          {isInterchange &amp;&amp; stop.lines
+            .filter(l =&gt; l !== lineId)
+            .map(l =&gt; &lt;LineBadge key={l} line={l} size="sm"/&gt;)}
+        &lt;/div&gt;
+      &lt;/Link&gt;
+    );
+  })}
+&lt;/div&gt;</pre>
+</div>
+
+<!-- FERMATE -->
+<div class="section" id="s-fermate">
+  <a class="anchor"></a>
+  <div class="section-title">Schermata: Fermate</div>
+  <div class="section-sub">Route: <code>/fermate</code></div>
+
+  <div class="screen-card">
+    <div class="screen-card-header"><strong>Layout struttura</strong><span class="tag p1">Phase 1</span></div>
+    <div class="screen-card-body">
+      <div class="spec-row"><div class="spec-label">Struttura</div><div class="spec-val">Header + search bar sticky + filtri linea + lista infinita</div></div>
+      <div class="spec-row"><div class="spec-label">Search</div><div class="spec-val">Input con icona Search. Al focus mostra risultati live filtrati (no submit). Cerca su nome fermata.</div></div>
+      <div class="spec-row"><div class="spec-label">Filtri</div><div class="spec-val">HScroll chips: "Tutte" + M1–M5. Filter by line — mostra solo fermate su quella linea.</div></div>
+      <div class="spec-row"><div class="spec-label">Lista</div><div class="spec-val">Divider tra rows. Ogni row: nome fermata (15px/600) + badge linee in pill piccoli (9px). Chevron right.</div></div>
+      <div class="spec-row"><div class="spec-label">Ordinamento</div><div class="spec-val">Alfabetico di default. Con filtro linea attivo: ordine progressivo della linea.</div></div>
+    </div>
+  </div>
+  <div class="callout note"><strong>Performance:</strong> virtualizzare la lista con <code>react-window</code> o <code>@tanstack/virtual</code> se le fermate totali superano 100.</div>
+</div>
+
+<!-- DETTAGLIO FERMATA -->
+<div class="section" id="s-fermata-det">
+  <a class="anchor"></a>
+  <div class="section-title">Schermata: Dettaglio Fermata</div>
+  <div class="section-sub">Route: <code>/fermate/[id]</code></div>
+
+  <div class="screen-card">
+    <div class="screen-card-header"><strong>Layout struttura</strong><span class="tag p1">Phase 1</span></div>
+    <div class="screen-card-body">
+      <div class="spec-row"><div class="spec-label">Hero</div><div class="spec-val">Card con gradiente del colore della linea principale (prima linea in ordine M1→M5). Badge linee + nome fermata 30px/800 + subtitle "Interscambio Mx · My".</div></div>
+      <div class="spec-row"><div class="spec-label">Info cards</div><div class="spec-val">Row di 3 micro-card: Linee / Tipo (singola/interscambio) / Uscite. bg surface-el.</div></div>
+      <div class="spec-row"><div class="spec-label">Adiacenti</div><div class="spec-val">Per ogni linea: card con badge linea + mini-diagramma "← PREV — NEXT →" con barra colorata centrale.</div></div>
+      <div class="spec-row"><div class="spec-label">CTA quiz</div><div class="spec-val">Card in fondo: "Allenati su questa fermata" → lancia quiz pre-filtrato su questa fermata.</div></div>
+    </div>
+  </div>
+
+  <h4>Hero gradient logic</h4>
+  <pre>// Scegliere il colore hero in base alla prima linea per ordine M1→M5
+function getStationHeroGradient(lines: string[]): string {
+  const priority = ['m1','m2','m3','m4','m5'];
+  const primary = priority.find(l =&gt; lines.includes(l)) ?? lines[0];
+  const c = getLineBg(primary);
+  // Scurire del 25% per il secondo stop
+  return `linear-gradient(135deg, ${c} 0%, ${darken(c, 0.25)} 100%)`;
+}</pre>
+</div>
+
+<!-- HUB IMPARA -->
+<div class="section" id="s-impara">
+  <a class="anchor"></a>
+  <div class="section-title">Schermata: Hub Impara</div>
+  <div class="section-sub">Route: <code>/impara</code></div>
+
+  <div class="screen-card">
+    <div class="screen-card-header"><strong>Layout struttura</strong><span class="tag p1">Phase 1</span></div>
+    <div class="screen-card-body">
+      <div class="spec-row"><div class="spec-label">Stats row</div><div class="spec-val">3 micro-card affiancate: "Quiz completati", "Streak", "Accuratezza". Dati da localStorage o backend. bg surface.</div></div>
+      <div class="spec-row"><div class="spec-label">Modalità quiz</div><div class="spec-val">Lista di card modalità. Ogni card: accent laterale 5px colorato + icona + titolo + descrizione + badge PRO se premium.</div></div>
+      <div class="spec-row"><div class="spec-label">Badge PRO</div><div class="spec-val">Pill <code>bg-warning/15 text-warning border border-warning/30 text-[10px] font-bold</code>. Modalità PRO sono clickabili ma mostrano paywall.</div></div>
+    </div>
+  </div>
+
+  <pre>// Card modalità — struttura
+&lt;button onClick={() =&gt; !isPro ? router.push(`/impara/${mode.id}`) : showPaywall()}&gt;
+  &lt;div className="rounded-[18px] overflow-hidden border border-white/7
+                  bg-surface flex items-stretch"&gt;
+    {/* Accent laterale */}
+    &lt;div className="w-[52px] shrink-0 flex items-center justify-center"
+         style={{background: `linear-gradient(180deg, ${mode.color1}, ${mode.color2})`}}&gt;
+      &lt;mode.Icon className="w-6 h-6 text-white"/&gt;
+    &lt;/div&gt;
+    {/* Content */}
+    &lt;div className="flex-1 p-3.5"&gt;
+      &lt;div className="flex items-start justify-between"&gt;
+        &lt;span className="text-[15px] font-bold text-text-primary"&gt;{mode.label}&lt;/span&gt;
+        {mode.isPro &amp;&amp; &lt;ProBadge /&gt;}
+      &lt;/div&gt;
+      &lt;p className="text-[12px] text-text-secondary mt-1 leading-snug"&gt;
+        {mode.desc}
+      &lt;/p&gt;
+    &lt;/div&gt;
+    &lt;ChevronRight .../&gt;
+  &lt;/div&gt;
+&lt;/button&gt;</pre>
+</div>
+
+<!-- QUIZ -->
+<div class="section" id="s-quiz">
+  <a class="anchor"></a>
+  <div class="section-title">Schermata: Quiz</div>
+  <div class="section-sub">Route: <code>/impara/[mode]</code></div>
+
+  <div class="screen-card">
+    <div class="screen-card-header"><strong>Layout struttura</strong><span class="tag p1">Phase 1</span></div>
+    <div class="screen-card-body">
+      <div class="spec-row"><div class="spec-label">Header</div><div class="spec-val">Back link + progress pill "3/10" + barra progress 3px (bg surface-el → colore linea M2). Separato dal content da border-bottom.</div></div>
+      <div class="spec-row"><div class="spec-label">Question card</div><div class="spec-val">bg surface, radius 18px, border. Label "QUIZ TIPO" + domanda 18px/700.</div></div>
+      <div class="spec-row"><div class="spec-label">Stats row</div><div class="spec-val">4 micro-card: Totali / Corrette (green) / Errate (red) / Streak. Sempre visibili durante il quiz.</div></div>
+      <div class="spec-row"><div class="spec-label">Station card</div><div class="spec-val">bg surface-hi, radius 16px. Label "FERMATA" uppercase + nome fermata 28px/800.</div></div>
+      <div class="spec-row"><div class="spec-label">Answer buttons</div><div class="spec-val">Grid 2 colonne per M1–M4 + M5 full-width (o 3 colonne per quiz "Quante linee"). Vedi stati sopra.</div></div>
+      <div class="spec-row"><div class="spec-label">CTA row</div><div class="spec-val">"Verifica" (flex-2) + "Prossima →" (flex-1). Verifica: grigio → verde dopo selezione. Prossima: visibile solo dopo verifica.</div></div>
+      <div class="spec-row"><div class="spec-label">Feedback</div><div class="spec-val">Card animata che appare dopo verifica: success (verde) o error (rosso) con spiegazione testuale.</div></div>
+    </div>
+  </div>
+
+  <h4>Logica stati quiz</h4>
+  <pre>// State management quiz
+type QuizState = 'idle' | 'answered' | 'verified';
+
+const [selected, setSelected] = useState&lt;string[]&gt;([]);
+const [quizState, setQuizState] = useState&lt;QuizState&gt;('idle');
+
+// Button stato
+function getButtonStyle(lineId: string) {
+  if (quizState === 'idle') {
+    return selected.includes(lineId)
+      ? 'bg-surface-hi border-white/13 text-text-primary'
+      : 'bg-surface border-white/7 text-text-secondary';
+  }
+  // verified:
+  const isCorrect = correctAnswer.includes(lineId);
+  const isSelected = selected.includes(lineId);
+  if (isSelected &amp;&amp; isCorrect)  return 'bg-success/15 border-success/40 text-success';
+  if (isSelected &amp;&amp; !isCorrect) return 'bg-error/15 border-error/40 text-error';
+  return 'bg-surface border-white/7 text-text-tertiary opacity-50';
+}
+
+// Verifica abilitata solo se almeno una selezione
+const canVerify = selected.length &gt; 0 &amp;&amp; quizState === 'idle';</pre>
+
+  <div class="callout note">
+    <strong>Animazione feedback:</strong> usare Framer Motion <code>AnimatePresence</code> + <code>initial={{opacity:0, y:8}}</code> per la card di risultato. Durata 200ms.
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!-- IMPLEMENTAZIONE -->
+<!-- ═══════════════════════════════════════════════════════ -->
+
+<div class="section" id="phases">
+  <a class="anchor"></a>
+  <div class="section-title">Fasi & Priorità</div>
+
+  <h3>Phase 1 — Core UI <span class="tag p1">Implementa subito</span></h3>
+  <table>
+    <tr><th>Item</th><th>Complessità</th><th>Note</th></tr>
+    <tr><td>tailwind.config.js + tokens CSS</td><td>Bassa</td><td>Copy-paste dal config sopra</td></tr>
+    <tr><td>globals.css + font Space Grotesk</td><td>Bassa</td><td>next/font/google</td></tr>
+    <tr><td>BottomNav</td><td>Bassa</td><td>Componente fisso, già spec</td></tr>
+    <tr><td>LineBadge, FilterChip, Button</td><td>Bassa</td><td>Componenti atomici</td></tr>
+    <tr><td>Home screen</td><td>Bassa</td><td>Grid cards + gradients</td></tr>
+    <tr><td>Linee screen + card</td><td>Bassa</td><td>Lista statica, nessuna logica nuova</td></tr>
+    <tr><td>Fermate screen + search</td><td>Media</td><td>Filtro client-side</td></tr>
+    <tr><td>Dettaglio Fermata</td><td>Bassa-Media</td><td>Dati esistenti, solo reskin</td></tr>
+    <tr><td>Dettaglio Linea (timeline)</td><td>Media</td><td>SVG timeline custom</td></tr>
+    <tr><td>Hub Impara</td><td>Bassa</td><td>Reskin lista modale quiz</td></tr>
+    <tr><td>Quiz (tutti gli stati)</td><td>Media</td><td>State machine semplice</td></tr>
+  </table>
+
+  <h3>Phase 2 — Enhancement <span class="tag p2">Dopo MVP</span></h3>
+  <table>
+    <tr><th>Item</th><th>Note</th></tr>
+    <tr><td>Mappa interattiva (zoom/pan + tap)</td><td>react-zoom-pan-pinch + SVG tap handlers</td></tr>
+    <tr><td>Percorso A→B (reskin)</td><td>Solo UI, la logica di routing esiste già</td></tr>
+    <tr><td>Animazioni transizioni schermata</td><td>Framer Motion page transitions</td></tr>
+    <tr><td>Bottom sheet (fermata su mappa)</td><td>Vaul o Radix Sheet</td></tr>
+    <tr><td>Light mode</td><td>CSS variables swap, stesso design system</td></tr>
+    <tr><td>Paywall / Freemium UI</td><td>Modal + blur overlay su contenuto PRO</td></tr>
+    <tr><td>Statistiche quiz persistenti</td><td>localStorage → eventualmente DB</td></tr>
+    <tr><td>Animazioni quiz (correct/wrong)</td><td>Framer Motion AnimatePresence</td></tr>
+  </table>
+
+  <h3>Cosa NON toccare <span class="tag p1b">Logica intatta</span></h3>
+  <div class="callout success">
+    <strong>Struttura dati:</strong> i tipi di Fermata, Linea, Percorso restano invariati.<br/>
+    <strong>Logica quiz:</strong> il motore di generazione domande/risposte non si tocca.<br/>
+    <strong>Routing:</strong> le route Next.js esistenti restano le stesse.<br/>
+    <strong>API calls:</strong> nessuna modifica ai fetch/server actions.<br/>
+    Solo <strong>JSX + className</strong> cambiano — nessuna modifica a props, hooks, o business logic.
+  </div>
+</div>
+
+<!-- AGENT PROMPT -->
+<div class="section" id="agent">
+  <a class="anchor"></a>
+  <div class="section-title">Prompt per Codex / Claude</div>
+  <div class="section-sub">Usa questo blocco come istruzione iniziale per il coding agent</div>
+
+  <pre style="white-space:pre-wrap;word-break:break-word">Stai implementando il redesign UI di Metro Milano, un'app Next.js + Tailwind CSS.
+
+REGOLA FONDAMENTALE: modifica solo JSX e className. Non toccare logica, hooks, props, tipi TypeScript, API calls o struttura dati esistente.
+
+DESIGN SYSTEM DA USARE:
+- Font: Space Grotesk (già configurato in tailwind.config.js via CSS variable --font-sans)
+- Tema: dark mode esclusivo. Background: #0C0E1A
+- Superfici: surface=#141622, surface-el=#1C1F30, surface-hi=#252840
+- Testo: primary=#EEF0FA, secondary=#8890B0, tertiary=#555A75
+- Linee: m1=#E2001A, m2=#008836, m3=#F5C300 (testo scuro), m4=#1566B2, m5=#8B46B8
+- Bordi: border-white/7 (standard), border-white/13 (selected/focus)
+- Radius card: rounded-[18px] per liste, rounded-[20px] per hero, rounded-full per badge/chip
+- Bottoni: h-[52px] rounded-[14px], primario bg-text-primary text-bg, secondario bg-surface
+- Badge linea: cerchio colorato, dimensioni sm=22px md=28px lg=36px, font-bold
+
+COMPONENTI BASE DA CREARE (se non esistono):
+1. LineBadge – cerchio colorato M1-M5
+2. FilterChip – pill filtraggio con stato active
+3. BottomNav – nav fissa bottom h-20 con 5 tab
+4. StatusBar – barra ora + icone sistema (mock)
+5. LangToggle – toggle IT/EN
+
+PER OGNI SCHERMATA: vedere il documento handoff per struttura JSX, classi Tailwind e logica stati.
+
+NON usare: colori hardcoded fuori dal design system, font diversi da Space Grotesk, border-radius diversi dalla scala, shadow eccessive.</pre>
+</div>
+
+</main>
+
+<script>
+// Highlight active nav link on scroll
+const links = document.querySelectorAll('.sb-link');
+const sections = document.querySelectorAll('.section[id]');
+
+function updateActive() {
+  let cur = '';
+  sections.forEach(s => {
+    if (window.scrollY + 60 >= s.offsetTop) cur = s.id;
+  });
+  links.forEach(l => {
+    const href = l.getAttribute('href')?.replace('#','');
+    l.classList.toggle('active', href === cur);
+  });
+}
+
+document.getElementById('main').addEventListener('scroll', updateActive);
+window.addEventListener('scroll', updateActive);
+
+// Smooth scroll
+links.forEach(l => {
+  l.addEventListener('click', e => {
+    e.preventDefault();
+    const id = l.getAttribute('href')?.replace('#','');
+    const el = document.getElementById(id);
+    if (el) el.scrollIntoView({behavior:'smooth', block:'start'});
+  });
+});
+
+updateActive();
+</script>
+</body>
+</html>

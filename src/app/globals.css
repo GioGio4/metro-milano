@@ -1,26 +1,159 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
+/* ─────────────────────────────────────────────────────────────
+   FONT  (next/font inietta la CSS var a runtime → @theme inline)
+───────────────────────────────────────────────────────────── */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-space-grotesk);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* ─────────────────────────────────────────────────────────────
+   DESIGN TOKENS  →  genera utility Tailwind (bg-bg, text-surface-el…)
+───────────────────────────────────────────────────────────── */
+@theme {
+  /* Superfici */
+  --color-bg:          #0C0E1A;
+  --color-surface:     #141622;
+  --color-surface-el:  #1C1F30;
+  --color-surface-hi:  #252840;
+
+  /* Testo */
+  --color-text-primary:   #EEF0FA;
+  --color-text-secondary: #8890B0;
+  --color-text-tertiary:  #555A75;
+
+  /* Linee metro ATM */
+  --color-m1: #E2001A;
+  --color-m2: #008836;
+  --color-m3: #F5C300;
+  --color-m4: #1566B2;
+  --color-m5: #8B46B8;
+
+  /* Semantici */
+  --color-success: #22C55E;
+  --color-error:   #EF4444;
+  --color-warning: #F59E0B;
+
+  /* Shadows */
+  --shadow-card: 0 1px 0 rgba(255,255,255,0.04) inset, 0 2px 8px rgba(0,0,0,0.3);
+  --shadow-nav:  0 -1px 0 rgba(255,255,255,0.07);
 }
 
+/* ─────────────────────────────────────────────────────────────
+   CSS VARIABLES  →  compatibilità con inline styles esistenti
+   (page.tsx e altri usano var(--color-m1) ecc.)
+───────────────────────────────────────────────────────────── */
+:root {
+  --color-m1:      #E2001A;
+  --color-m2:      #008836;
+  --color-m3:      #F5C300;
+  --color-m4:      #1566B2;
+  --color-m5:      #8B46B8;
+
+  /* Testo su badge linea (usato da page.tsx via --color-m*-text) */
+  --color-m1-text: #ffffff;
+  --color-m2-text: #ffffff;
+  --color-m3-text: #0C0E1A;
+  --color-m4-text: #ffffff;
+  --color-m5-text: #ffffff;
+}
+
+/* ─────────────────────────────────────────────────────────────
+   LIGHT MODE TOKENS
+   Sovrascrivono i token del @theme quando html.light è attivo.
+   Specificità html.light (0,1,1) > :root da @theme (0,1,0) ✓
+───────────────────────────────────────────────────────────── */
+html.light {
+  /* Superfici */
+  --color-bg:         #F2F4FB;
+  --color-surface:    #FFFFFF;
+  --color-surface-el: #ECEEF8;
+  --color-surface-hi: #E2E5F4;
+
+  /* Testo */
+  --color-text-primary:   #0C0E1A;
+  --color-text-secondary: #3D4466;
+  --color-text-tertiary:  #7880A4;
+
+  /* Shadows */
+  --shadow-card: 0 1px 3px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.08);
+  --shadow-nav:  0 -1px 0 rgba(0,0,0,0.08);
+}
+
+/* ─────────────────────────────────────────────────────────────
+   BORDER / DIVIDE OVERRIDES IN LIGHT MODE
+   Le utility Tailwind border-white/* generano rgba(255,255,255,x)
+   che su sfondo chiaro diventano invisibili. Le sostituiamo con
+   equivalenti scuri, stessa gerarchia visiva.
+───────────────────────────────────────────────────────────── */
+html.light .border-white\/\[0\.05\]  { border-color: rgba(0,0,0,0.06);  }
+html.light .border-white\/\[0\.07\]  { border-color: rgba(0,0,0,0.08);  }
+html.light .border-white\/\[0\.1\]   { border-color: rgba(0,0,0,0.10);  }
+html.light .border-white\/\[0\.15\]  { border-color: rgba(0,0,0,0.13);  }
+html.light .border-white\/\[0\.2\]   { border-color: rgba(0,0,0,0.18);  }
+html.light .border-white\/\[0\.25\]  { border-color: rgba(0,0,0,0.22);  }
+html.light .border-white\/\[0\.3\]   { border-color: rgba(0,0,0,0.28);  }
+
+html.light .divide-white\/\[0\.05\] > * + * { border-color: rgba(0,0,0,0.06); }
+html.light .divide-white\/\[0\.07\] > * + * { border-color: rgba(0,0,0,0.08); }
+
+/* Overlay bianchi → overlay scuri sottili */
+html.light .bg-white\/\[0\.05\]  { background-color: rgba(0,0,0,0.03); }
+html.light .bg-white\/\[0\.08\]  { background-color: rgba(0,0,0,0.05); }
+html.light .bg-white\/\[0\.12\]  { background-color: rgba(0,0,0,0.07); }
+html.light .bg-white\/\[0\.18\]  { background-color: rgba(0,0,0,0.10); }
+html.light .bg-white\/\[0\.2\]   { background-color: rgba(0,0,0,0.12); }
+
+/* Select option text in light mode */
+html.light option { background-color: #FFFFFF; color: #0C0E1A; }
+
+/* ─────────────────────────────────────────────────────────────
+   BASE
+───────────────────────────────────────────────────────────── */
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--color-bg, #0C0E1A);
+  color: var(--color-text-primary, #EEF0FA);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ─────────────────────────────────────────────────────────────
+   TAP / FOCUS
+───────────────────────────────────────────────────────────── */
+button,
+a,
+input,
+[role="button"] {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+[role="button"]:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.2);
+  outline-offset: 2px;
+  border-radius: 0.5rem;
+}
+
+button:disabled,
+[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
+/* ─────────────────────────────────────────────────────────────
+   SAFE AREA  (iOS home indicator)
+───────────────────────────────────────────────────────────── */
+.pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); }
+.pt-safe { padding-top:    env(safe-area-inset-top,    0px); }
+
+/* ─────────────────────────────────────────────────────────────
+   SCROLLBAR  (nasconde scrollbar orizzontale su chip row)
+───────────────────────────────────────────────────────────── */
+.scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
 }

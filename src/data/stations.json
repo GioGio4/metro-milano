@@ -1,0 +1,1766 @@
+[
+  {
+    "id": "abbiategrasso",
+    "name": "Abbiategrasso",
+    "lines": [
+      "m2"
+    ],
+    "isInterchange": false,
+    "lat": 45.4299949,
+    "lon": 9.1773228,
+    "poi": [],
+    "sourceIds": [
+      "999"
+    ]
+  },
+  {
+    "id": "affori-centro",
+    "name": "Affori Centro",
+    "lines": [
+      "m3"
+    ],
+    "isInterchange": false,
+    "lat": 45.5135543,
+    "lon": 9.1739799,
+    "poi": [],
+    "sourceIds": [
+      "998"
+    ]
+  },
+  {
+    "id": "affori-fn",
+    "name": "Affori FN",
+    "lines": [
+      "m3"
+    ],
+    "isInterchange": false,
+    "lat": 45.5216818,
+    "lon": 9.1682516,
+    "poi": [],
+    "sourceIds": [
+      "997"
+    ]
+  },
+  {
+    "id": "amendola",
+    "name": "Amendola",
+    "lines": [
+      "m1"
+    ],
+    "isInterchange": false,
+    "lat": 45.4736789,
+    "lon": 9.1509693,
+    "poi": [],
+    "sourceIds": [
+      "996"
+    ]
+  },
+  {
+    "id": "argonne",
+    "name": "Argonne",
+    "lines": [
+      "m4"
+    ],
+    "isInterchange": false,
+    "lat": 45.468131,
+    "lon": 9.231956,
+    "poi": [],
+    "sourceIds": [
+      "885"
+    ]
+  },
+  {
+    "id": "assago-milanofiori-forum",
+    "name": "Assago Milanofiori Forum",
+    "lines": [
+      "m2"
+    ],
+    "isInterchange": false,
+    "lat": 45.4017485,
+    "lon": 9.1455388,
+    "poi": [],
+    "sourceIds": [
+      "995"
+    ]
+  },
+  {
+    "id": "assago-milanofiori-nord",
+    "name": "Assago Milanofiori Nord",
+    "lines": [
+      "m2"
+    ],
+    "isInterchange": false,
+    "lat": 45.4094545,
+    "lon": 9.1500463,
+    "poi": [],
+    "sourceIds": [
+      "994"
+    ]
+  },
+  {
+    "id": "bande-nere",
+    "name": "Bande Nere",
+    "lines": [
+      "m1"
+    ],
+    "isInterchange": false,
+    "lat": 45.461504,
+    "lon": 9.1364845,
+    "poi": [],
+    "sourceIds": [
+      "993"
+    ]
+  },
+  {
+    "id": "bicocca",
+    "name": "Bicocca",
+    "lines": [
+      "m5"
+    ],
+    "isInterchange": false,
+    "lat": 45.5147339,
+    "lon": 9.2053699,
+    "poi": [],
+    "sourceIds": [
+      "992"
+    ]
+  },
+  {
+    "id": "bignami-parco-nord",
+    "name": "Bignami Parco Nord",
+    "lines": [
+      "m5"
+    ],
+    "isInterchange": false,
+    "lat": 45.5267842,
+    "lon": 9.2121805,
+    "poi": [],
+    "sourceIds": [
+      "991"
+    ]
+  },
+  {
+    "id": "bisceglie",
+    "name": "Bisceglie",
+    "lines": [
+      "m1"
+    ],
+    "isInterchange": false,
+    "lat": 45.4553804,
+    "lon": 9.1129255,
+    "poi": [],
+    "sourceIds": [
+      "990"
+    ]
+  },
+  {
+    "id": "bolivar",
+    "name": "Bolivar",
+    "lines": [
+      "m4"
+    ],
+    "isInterchange": false,
+    "lat": 45.455319,
+    "lon": 9.153149,
+    "poi": [],
+    "sourceIds": [
+      "869"
+    ]
+  },
+  {
+    "id": "bonola",
+    "name": "Bonola",
+    "lines": [
+      "m1"
+    ],
+    "isInterchange": false,
+    "lat": 45.4970026,
+    "lon": 9.1101478,
+    "poi": [],
+    "sourceIds": [
+      "989"
+    ]
+  },
+  {
+    "id": "brenta",
+    "name": "Brenta",
+    "lines": [
+      "m3"
+    ],
+    "isInterchange": false,
+    "lat": 45.4428107,
+    "lon": 9.2184814,
+    "poi": [],
+    "sourceIds": [
+      "988"
+    ]
+  },
+  {
+    "id": "buonarroti",
+    "name": "Buonarroti",
+    "lines": [
+      "m1"
+    ],
+    "isInterchange": false,
+    "lat": 45.470402,
+    "lon": 9.1552923,
+    "poi": [],
+    "sourceIds": [
+      "987"
+    ]
+  },
+  {
+    "id": "bussero",
+    "name": "Bussero",
+    "lines": [
+      "m2"
+    ],
+    "isInterchange": false,
+    "lat": 45.5253017,
+    "lon": 9.3758969,
+    "poi": [],
+    "sourceIds": [
+      "986"
+    ]
+  },
+  {
+    "id": "ca-granda",
+    "name": "Ca' Granda",
+    "lines": [
+      "m5"
+    ],
+    "isInterchange": false,
+    "lat": 45.5072425,
+    "lon": 9.2011103,
+    "poi": [],
+    "sourceIds": [
+      "983"
+    ]
+  },
+  {
+    "id": "cadorna-fn",
+    "name": "Cadorna FN",
+    "lines": [
+      "m1",
+      "m2"
+    ],
+    "isInterchange": true,
+    "lat": 45.4681752,
+    "lon": 9.1767643,
+    "poi": [],
+    "sourceIds": [
+      "985",
+      "984"
+    ]
+  },
+  {
+    "id": "caiazzo",
+    "name": "Caiazzo",
+    "lines": [
+      "m2"
+    ],
+    "isInterchange": false,
+    "lat": 45.4853182,
+    "lon": 9.2094094,
+    "poi": [],
+    "sourceIds": [
+      "982"
+    ]
+  },
+  {
+    "id": "cairoli",
+    "name": "Cairoli",
+    "lines": [
+      "m1"
+    ],
+    "isInterchange": false,
+    "lat": 45.4683672,
+    "lon": 9.182025,
+    "poi": [],
+    "sourceIds": [
+      "981"
+    ]
+  },
+  {
+    "id": "california",
+    "name": "California",
+    "lines": [
+      "m4"
+    ],
+    "isInterchange": false,
+    "lat": 45.457548,
+    "lon": 9.160062,
+    "poi": [],
+    "sourceIds": [
+      "870"
+    ]
+  },
+  {
+    "id": "cascina-antonietta",
+    "name": "Cascina Antonietta",
+    "lines": [
+      "m2"
+    ],
+    "isInterchange": false,
+    "lat": 45.5420795,
+    "lon": 9.4235002,
+    "poi": [],
+    "sourceIds": [
+      "980"
+    ]
+  },
+  {
+    "id": "cascina-burrona",
+    "name": "Cascina Burrona",
+    "lines": [
+      "m2"
+    ],
+    "isInterchange": false,
+    "lat": 45.5173644,
+    "lon": 9.2978354,
+    "poi": [],
+    "sourceIds": [
+      "979"
+    ]
+  },
+  {
+    "id": "cascina-gobba",
+    "name": "Cascina Gobba",
+    "lines": [
+      "m2"
+    ],
+    "isInterchange": false,
+    "lat": 45.5114424,
+    "lon": 9.2605102,
+    "poi": [],
+    "sourceIds": [
+      "978"
+    ]
+  },
+  {
+    "id": "cassina-de-pecchi",
+    "name": "Cassina de' Pecchi",
+    "lines": [
+      "m2"
+    ],
+    "isInterchange": false,
+    "lat": 45.521864,
+    "lon": 9.3631216,
+    "poi": [],
+    "sourceIds": [
+      "977"
+    ]
+  },
+  {
+    "id": "cenisio",
+    "name": "Cenisio",
+    "lines": [
+      "m5"
+    ],
+    "isInterchange": false,
+    "lat": 45.48749,
+    "lon": 9.1719468,
+    "poi": [],
+    "sourceIds": [
+      "976"
+    ]
+  },
+  {
+    "id": "centrale-fs",
+    "name": "Centrale FS",
+    "lines": [
+      "m2",
+      "m3"
+    ],
+    "isInterchange": true,
+    "lat": 45.4844397,
+    "lon": 9.2026128,
+    "poi": [],
+    "sourceIds": [
+      "975"
+    ]
+  },
+  {
+    "id": "cernusco-sul-naviglio",
+    "name": "Cernusco sul Naviglio",
+    "lines": [
+      "m2"
+    ],
+    "isInterchange": false,
+    "lat": 45.521069,
+    "lon": 9.3313777,
+    "poi": [],
+    "sourceIds": [
+      "974"
+    ]
+  },
+  {
+    "id": "cimiano",
+    "name": "Cimiano",
+    "lines": [
+      "m2"
+    ],
+    "isInterchange": false,
+    "lat": 45.5000415,
+    "lon": 9.2414257,
+    "poi": [],
+    "sourceIds": [
+      "973"
+    ]
+  },
+  {
+    "id": "cologno-centro",
+    "name": "Cologno Centro",
+    "lines": [
+      "m2"
+    ],
+    "isInterchange": false,
+    "lat": 45.5274782,
+    "lon": 9.2829642,
+    "poi": [],
+    "sourceIds": [
+      "972"
+    ]
+  },
+  {
+    "id": "cologno-nord",
+    "name": "Cologno Nord",
+    "lines": [
+      "m2"
+    ],
+    "isInterchange": false,
+    "lat": 45.5343028,
+    "lon": 9.2910941,
+    "poi": [],
+    "sourceIds": [
+      "971"
+    ]
+  },
+  {
+    "id": "cologno-sud",
+    "name": "Cologno Sud",
+    "lines": [
+      "m2"
+    ],
+    "isInterchange": false,
+    "lat": 45.5202131,
+    "lon": 9.2749271,
+    "poi": [],
+    "sourceIds": [
+      "970"
+    ]
+  },
+  {
+    "id": "comasina",
+    "name": "Comasina",
+    "lines": [
+      "m3"
+    ],
+    "isInterchange": false,
+    "lat": 45.5281326,
+    "lon": 9.1637291,
+    "poi": [],
+    "sourceIds": [
+      "969"
+    ]
+  },
+  {
+    "id": "conciliazione",
+    "name": "Conciliazione",
+    "lines": [
+      "m1"
+    ],
+    "isInterchange": false,
+    "lat": 45.4675341,
+    "lon": 9.166487,
+    "poi": [],
+    "sourceIds": [
+      "968"
+    ]
+  },
+  {
+    "id": "coni-zugna",
+    "name": "Coni Zugna",
+    "lines": [
+      "m4"
+    ],
+    "isInterchange": false,
+    "lat": 45.459088,
+    "lon": 9.164912,
+    "poi": [],
+    "sourceIds": [
+      "873"
+    ]
+  },
+  {
+    "id": "cordusio",
+    "name": "Cordusio",
+    "lines": [
+      "m1"
+    ],
+    "isInterchange": false,
+    "lat": 45.4655319,
+    "lon": 9.1862354,
+    "poi": [],
+    "sourceIds": [
+      "967"
+    ]
+  },
+  {
+    "id": "corvetto",
+    "name": "Corvetto",
+    "lines": [
+      "m3"
+    ],
+    "isInterchange": false,
+    "lat": 45.4404109,
+    "lon": 9.2234695,
+    "poi": [],
+    "sourceIds": [
+      "966"
+    ]
+  },
+  {
+    "id": "crescenzago",
+    "name": "Crescenzago",
+    "lines": [
+      "m2"
+    ],
+    "isInterchange": false,
+    "lat": 45.5052544,
+    "lon": 9.2481933,
+    "poi": [],
+    "sourceIds": [
+      "965"
+    ]
+  },
+  {
+    "id": "crocetta",
+    "name": "Crocetta",
+    "lines": [
+      "m3"
+    ],
+    "isInterchange": false,
+    "lat": 45.4565508,
+    "lon": 9.1951034,
+    "poi": [],
+    "sourceIds": [
+      "964"
+    ]
+  },
+  {
+    "id": "dateo",
+    "name": "Dateo",
+    "lines": [
+      "m4"
+    ],
+    "isInterchange": false,
+    "lat": 45.4679905,
+    "lon": 9.218453,
+    "poi": [],
+    "sourceIds": [
+      "883"
+    ]
+  },
+  {
+    "id": "de-amicis",
+    "name": "De Amicis",
+    "lines": [
+      "m4"
+    ],
+    "isInterchange": false,
+    "lat": 45.4587564,
+    "lon": 9.1780045,
+    "poi": [],
+    "sourceIds": [
+      "874"
+    ]
+  },
+  {
+    "id": "de-angeli",
+    "name": "De Angeli",
+    "lines": [
+      "m1"
+    ],
+    "isInterchange": false,
+    "lat": 45.4664306,
+    "lon": 9.1495658,
+    "poi": [],
+    "sourceIds": [
+      "963"
+    ]
+  },
+  {
+    "id": "dergano",
+    "name": "Dergano",
+    "lines": [
+      "m3"
+    ],
+    "isInterchange": false,
+    "lat": 45.505537,
+    "lon": 9.1796031,
+    "poi": [],
+    "sourceIds": [
+      "962"
+    ]
+  },
+  {
+    "id": "domodossola",
+    "name": "Domodossola",
+    "lines": [
+      "m5"
+    ],
+    "isInterchange": false,
+    "lat": 45.481619,
+    "lon": 9.1622604,
+    "poi": [],
+    "sourceIds": [
+      "961"
+    ]
+  },
+  {
+    "id": "duomo",
+    "name": "Duomo",
+    "lines": [
+      "m1",
+      "m3"
+    ],
+    "isInterchange": true,
+    "lat": 45.4642629,
+    "lon": 9.1891035,
+    "poi": [],
+    "sourceIds": [
+      "960",
+      "959"
+    ]
+  },
+  {
+    "id": "famagosta",
+    "name": "Famagosta",
+    "lines": [
+      "m2"
+    ],
+    "isInterchange": false,
+    "lat": 45.436895,
+    "lon": 9.1680126,
+    "poi": [],
+    "sourceIds": [
+      "958"
+    ]
+  },
+  {
+    "id": "frattini",
+    "name": "Frattini",
+    "lines": [
+      "m4"
+    ],
+    "isInterchange": false,
+    "lat": 45.451821,
+    "lon": 9.142448,
+    "poi": [],
+    "sourceIds": [
+      "875"
+    ]
+  },
+  {
+    "id": "gambara",
+    "name": "Gambara",
+    "lines": [
+      "m1"
+    ],
+    "isInterchange": false,
+    "lat": 45.4648963,
+    "lon": 9.143028,
+    "poi": [],
+    "sourceIds": [
+      "957"
+    ]
+  },
+  {
+    "id": "garibaldi-fs",
+    "name": "Garibaldi FS",
+    "lines": [
+      "m2",
+      "m5"
+    ],
+    "isInterchange": true,
+    "lat": 45.4836397,
+    "lon": 9.1867424,
+    "poi": [],
+    "sourceIds": [
+      "956"
+    ]
+  },
+  {
+    "id": "gelsomini",
+    "name": "Gelsomini",
+    "lines": [
+      "m4"
+    ],
+    "isInterchange": false,
+    "lat": 45.449616,
+    "lon": 9.135715,
+    "poi": [],
+    "sourceIds": [
+      "876"
+    ]
+  },
+  {
+    "id": "gerusalemme",
+    "name": "Gerusalemme",
+    "lines": [
+      "m5"
+    ],
+    "isInterchange": false,
+    "lat": 45.4845218,
+    "lon": 9.1667778,
+    "poi": [],
+    "sourceIds": [
+      "955"
+    ]
+  },
+  {
+    "id": "gessate",
+    "name": "Gessate",
+    "lines": [
+      "m2"
+    ],
+    "isInterchange": false,
+    "lat": 45.5452872,
+    "lon": 9.4366251,
+    "poi": [],
+    "sourceIds": [
+      "954"
+    ]
+  },
+  {
+    "id": "gioia",
+    "name": "Gioia",
+    "lines": [
+      "m2"
+    ],
+    "isInterchange": false,
+    "lat": 45.4848999,
+    "lon": 9.1948574,
+    "poi": [],
+    "sourceIds": [
+      "953"
+    ]
+  },
+  {
+    "id": "gorgonzola",
+    "name": "Gorgonzola",
+    "lines": [
+      "m2"
+    ],
+    "isInterchange": false,
+    "lat": 45.536741,
+    "lon": 9.4034541,
+    "poi": [],
+    "sourceIds": [
+      "952"
+    ]
+  },
+  {
+    "id": "gorla",
+    "name": "Gorla",
+    "lines": [
+      "m1"
+    ],
+    "isInterchange": false,
+    "lat": 45.5067343,
+    "lon": 9.2227388,
+    "poi": [],
+    "sourceIds": [
+      "951"
+    ]
+  },
+  {
+    "id": "inganni",
+    "name": "Inganni",
+    "lines": [
+      "m1"
+    ],
+    "isInterchange": false,
+    "lat": 45.457563,
+    "lon": 9.1222629,
+    "poi": [],
+    "sourceIds": [
+      "949"
+    ]
+  },
+  {
+    "id": "isola",
+    "name": "Isola",
+    "lines": [
+      "m5"
+    ],
+    "isInterchange": false,
+    "lat": 45.4876083,
+    "lon": 9.1912634,
+    "poi": [],
+    "sourceIds": [
+      "948"
+    ]
+  },
+  {
+    "id": "istria",
+    "name": "Istria",
+    "lines": [
+      "m5"
+    ],
+    "isInterchange": false,
+    "lat": 45.5016262,
+    "lon": 9.19792,
+    "poi": [],
+    "sourceIds": [
+      "947"
+    ]
+  },
+  {
+    "id": "lambrate-fs",
+    "name": "Lambrate FS",
+    "lines": [
+      "m2"
+    ],
+    "isInterchange": false,
+    "lat": 45.4842475,
+    "lon": 9.2348298,
+    "poi": [],
+    "sourceIds": [
+      "946"
+    ]
+  },
+  {
+    "id": "lampugnano",
+    "name": "Lampugnano",
+    "lines": [
+      "m1"
+    ],
+    "isInterchange": false,
+    "lat": 45.4894017,
+    "lon": 9.1273192,
+    "poi": [],
+    "sourceIds": [
+      "945"
+    ]
+  },
+  {
+    "id": "lanza",
+    "name": "Lanza",
+    "lines": [
+      "m2"
+    ],
+    "isInterchange": false,
+    "lat": 45.4722295,
+    "lon": 9.1825481,
+    "poi": [],
+    "sourceIds": [
+      "944"
+    ]
+  },
+  {
+    "id": "lima",
+    "name": "Lima",
+    "lines": [
+      "m1"
+    ],
+    "isInterchange": false,
+    "lat": 45.4803459,
+    "lon": 9.2109827,
+    "poi": [],
+    "sourceIds": [
+      "943"
+    ]
+  },
+  {
+    "id": "linate-aeroporto",
+    "name": "Linate Aeroporto",
+    "lines": [
+      "m4"
+    ],
+    "isInterchange": false,
+    "lat": 45.4628501,
+    "lon": 9.2779015,
+    "poi": [],
+    "sourceIds": [
+      "888"
+    ]
+  },
+  {
+    "id": "lodi-tibb",
+    "name": "Lodi T.I.B.B.",
+    "lines": [
+      "m3"
+    ],
+    "isInterchange": false,
+    "lat": 45.4467636,
+    "lon": 9.2108164,
+    "poi": [],
+    "sourceIds": [
+      "942"
+    ]
+  },
+  {
+    "id": "loreto",
+    "name": "Loreto",
+    "lines": [
+      "m1",
+      "m2"
+    ],
+    "isInterchange": true,
+    "lat": 45.4854172,
+    "lon": 9.2160738,
+    "poi": [],
+    "sourceIds": [
+      "941",
+      "940"
+    ]
+  },
+  {
+    "id": "lotto",
+    "name": "Lotto",
+    "lines": [
+      "m1",
+      "m5"
+    ],
+    "isInterchange": true,
+    "lat": 45.4794636,
+    "lon": 9.1437087,
+    "poi": [],
+    "sourceIds": [
+      "939",
+      "938"
+    ]
+  },
+  {
+    "id": "maciachini",
+    "name": "Maciachini",
+    "lines": [
+      "m3"
+    ],
+    "isInterchange": false,
+    "lat": 45.4977017,
+    "lon": 9.1850425,
+    "poi": [],
+    "sourceIds": [
+      "937"
+    ]
+  },
+  {
+    "id": "marche",
+    "name": "Marche",
+    "lines": [
+      "m5"
+    ],
+    "isInterchange": false,
+    "lat": 45.4961456,
+    "lon": 9.1948236,
+    "poi": [],
+    "sourceIds": [
+      "936"
+    ]
+  },
+  {
+    "id": "missori",
+    "name": "Missori",
+    "lines": [
+      "m3"
+    ],
+    "isInterchange": false,
+    "lat": 45.4601086,
+    "lon": 9.1890271,
+    "poi": [],
+    "sourceIds": [
+      "935"
+    ]
+  },
+  {
+    "id": "molino-dorino",
+    "name": "Molino Dorino",
+    "lines": [
+      "m1"
+    ],
+    "isInterchange": false,
+    "lat": 45.5052116,
+    "lon": 9.0929661,
+    "poi": [],
+    "sourceIds": [
+      "934"
+    ]
+  },
+  {
+    "id": "montenapoleone",
+    "name": "Montenapoleone",
+    "lines": [
+      "m3"
+    ],
+    "isInterchange": false,
+    "lat": 45.4700055,
+    "lon": 9.1928479,
+    "poi": [],
+    "sourceIds": [
+      "933"
+    ]
+  },
+  {
+    "id": "monumentale",
+    "name": "Monumentale",
+    "lines": [
+      "m5"
+    ],
+    "isInterchange": false,
+    "lat": 45.4848148,
+    "lon": 9.1797931,
+    "poi": [],
+    "sourceIds": [
+      "932"
+    ]
+  },
+  {
+    "id": "moscova",
+    "name": "Moscova",
+    "lines": [
+      "m2"
+    ],
+    "isInterchange": false,
+    "lat": 45.4774395,
+    "lon": 9.1844757,
+    "poi": [],
+    "sourceIds": [
+      "931"
+    ]
+  },
+  {
+    "id": "pagano",
+    "name": "Pagano",
+    "lines": [
+      "m1"
+    ],
+    "isInterchange": false,
+    "lat": 45.4682808,
+    "lon": 9.1610952,
+    "poi": [],
+    "sourceIds": [
+      "930"
+    ]
+  },
+  {
+    "id": "palestro",
+    "name": "Palestro",
+    "lines": [
+      "m1"
+    ],
+    "isInterchange": false,
+    "lat": 45.471425,
+    "lon": 9.201949,
+    "poi": [],
+    "sourceIds": [
+      "929"
+    ]
+  },
+  {
+    "id": "pasteur",
+    "name": "Pasteur",
+    "lines": [
+      "m1"
+    ],
+    "isInterchange": false,
+    "lat": 45.4910692,
+    "lon": 9.2181801,
+    "poi": [],
+    "sourceIds": [
+      "928"
+    ]
+  },
+  {
+    "id": "pero",
+    "name": "Pero",
+    "lines": [
+      "m1"
+    ],
+    "isInterchange": false,
+    "lat": 45.5087997,
+    "lon": 9.0858067,
+    "poi": [],
+    "sourceIds": [
+      "927"
+    ]
+  },
+  {
+    "id": "piola",
+    "name": "Piola",
+    "lines": [
+      "m2"
+    ],
+    "isInterchange": false,
+    "lat": 45.481145,
+    "lon": 9.2259168,
+    "poi": [],
+    "sourceIds": [
+      "926"
+    ]
+  },
+  {
+    "id": "ponale",
+    "name": "Ponale",
+    "lines": [
+      "m5"
+    ],
+    "isInterchange": false,
+    "lat": 45.5219945,
+    "lon": 9.2094736,
+    "poi": [],
+    "sourceIds": [
+      "925"
+    ]
+  },
+  {
+    "id": "porta-genova-fs",
+    "name": "Porta Genova FS",
+    "lines": [
+      "m2"
+    ],
+    "isInterchange": false,
+    "lat": 45.4523782,
+    "lon": 9.1696061,
+    "poi": [],
+    "sourceIds": [
+      "919"
+    ]
+  },
+  {
+    "id": "porta-romana",
+    "name": "Porta Romana",
+    "lines": [
+      "m3"
+    ],
+    "isInterchange": false,
+    "lat": 45.4514341,
+    "lon": 9.2034002,
+    "poi": [],
+    "sourceIds": [
+      "924"
+    ]
+  },
+  {
+    "id": "porta-venezia",
+    "name": "Porta Venezia",
+    "lines": [
+      "m1"
+    ],
+    "isInterchange": false,
+    "lat": 45.4744187,
+    "lon": 9.2050464,
+    "poi": [],
+    "sourceIds": [
+      "918"
+    ]
+  },
+  {
+    "id": "portello",
+    "name": "Portello",
+    "lines": [
+      "m5"
+    ],
+    "isInterchange": false,
+    "lat": 45.4807995,
+    "lon": 9.1514994,
+    "poi": [],
+    "sourceIds": [
+      "923"
+    ]
+  },
+  {
+    "id": "porto-di-mare",
+    "name": "Porto di Mare",
+    "lines": [
+      "m3"
+    ],
+    "isInterchange": false,
+    "lat": 45.4371279,
+    "lon": 9.2303111,
+    "poi": [],
+    "sourceIds": [
+      "922"
+    ]
+  },
+  {
+    "id": "precotto",
+    "name": "Precotto",
+    "lines": [
+      "m1"
+    ],
+    "isInterchange": false,
+    "lat": 45.5120295,
+    "lon": 9.2244991,
+    "poi": [],
+    "sourceIds": [
+      "921"
+    ]
+  },
+  {
+    "id": "primaticcio",
+    "name": "Primaticcio",
+    "lines": [
+      "m1"
+    ],
+    "isInterchange": false,
+    "lat": 45.4594136,
+    "lon": 9.1292597,
+    "poi": [],
+    "sourceIds": [
+      "920"
+    ]
+  },
+  {
+    "id": "qt8",
+    "name": "QT8",
+    "lines": [
+      "m1"
+    ],
+    "isInterchange": false,
+    "lat": 45.4859581,
+    "lon": 9.1371823,
+    "poi": [],
+    "sourceIds": [
+      "917"
+    ]
+  },
+  {
+    "id": "repetti",
+    "name": "Repetti",
+    "lines": [
+      "m4"
+    ],
+    "isInterchange": false,
+    "lat": 45.4620092,
+    "lon": 9.2403933,
+    "poi": [],
+    "sourceIds": [
+      "887"
+    ]
+  },
+  {
+    "id": "repubblica",
+    "name": "Repubblica",
+    "lines": [
+      "m3"
+    ],
+    "isInterchange": false,
+    "lat": 45.4800896,
+    "lon": 9.1988564,
+    "poi": [],
+    "sourceIds": [
+      "916"
+    ]
+  },
+  {
+    "id": "rho-fieramilano",
+    "name": "Rho Fieramilano",
+    "lines": [
+      "m1"
+    ],
+    "isInterchange": false,
+    "lat": 45.5198398,
+    "lon": 9.0871073,
+    "poi": [],
+    "sourceIds": [
+      "915"
+    ]
+  },
+  {
+    "id": "rogoredo-fs",
+    "name": "Rogoredo FS",
+    "lines": [
+      "m3"
+    ],
+    "isInterchange": false,
+    "lat": 45.4335862,
+    "lon": 9.2380891,
+    "poi": [],
+    "sourceIds": [
+      "914"
+    ]
+  },
+  {
+    "id": "romolo",
+    "name": "Romolo",
+    "lines": [
+      "m2"
+    ],
+    "isInterchange": false,
+    "lat": 45.4437333,
+    "lon": 9.1676768,
+    "poi": [],
+    "sourceIds": [
+      "913"
+    ]
+  },
+  {
+    "id": "rovereto",
+    "name": "Rovereto",
+    "lines": [
+      "m1"
+    ],
+    "isInterchange": false,
+    "lat": 45.4955331,
+    "lon": 9.2195058,
+    "poi": [],
+    "sourceIds": [
+      "912"
+    ]
+  },
+  {
+    "id": "san-babila",
+    "name": "San Babila",
+    "lines": [
+      "m1",
+      "m4"
+    ],
+    "isInterchange": true,
+    "lat": 45.4665214,
+    "lon": 9.1975286,
+    "poi": [],
+    "sourceIds": [
+      "909"
+    ]
+  },
+  {
+    "id": "san-cristoforo",
+    "name": "San Cristoforo",
+    "lines": [
+      "m4"
+    ],
+    "isInterchange": false,
+    "lat": 45.442357,
+    "lon": 9.129774,
+    "poi": [],
+    "sourceIds": [
+      "881"
+    ]
+  },
+  {
+    "id": "san-donato",
+    "name": "San Donato",
+    "lines": [
+      "m3"
+    ],
+    "isInterchange": false,
+    "lat": 45.4292064,
+    "lon": 9.2562339,
+    "poi": [],
+    "sourceIds": [
+      "908"
+    ]
+  },
+  {
+    "id": "san-leonardo",
+    "name": "San Leonardo",
+    "lines": [
+      "m1"
+    ],
+    "isInterchange": false,
+    "lat": 45.5011555,
+    "lon": 9.1014812,
+    "poi": [],
+    "sourceIds": [
+      "901"
+    ]
+  },
+  {
+    "id": "san-siro-ippodromo",
+    "name": "San Siro Ippodromo",
+    "lines": [
+      "m5"
+    ],
+    "isInterchange": false,
+    "lat": 45.476209,
+    "lon": 9.1290124,
+    "poi": [],
+    "sourceIds": [
+      "907"
+    ]
+  },
+  {
+    "id": "san-siro-stadio",
+    "name": "San Siro Stadio",
+    "lines": [
+      "m5"
+    ],
+    "isInterchange": false,
+    "lat": 45.4762589,
+    "lon": 9.1183154,
+    "poi": [],
+    "sourceIds": [
+      "906"
+    ]
+  },
+  {
+    "id": "sant-agostino",
+    "name": "Sant'Agostino",
+    "lines": [
+      "m2"
+    ],
+    "isInterchange": false,
+    "lat": 45.4586201,
+    "lon": 9.1698144,
+    "poi": [],
+    "sourceIds": [
+      "911"
+    ]
+  },
+  {
+    "id": "sant-ambrogio",
+    "name": "Sant'Ambrogio",
+    "lines": [
+      "m2",
+      "m4"
+    ],
+    "isInterchange": true,
+    "lat": 45.4617205,
+    "lon": 9.173194,
+    "poi": [],
+    "sourceIds": [
+      "877",
+      "910"
+    ]
+  },
+  {
+    "id": "santa-sofia",
+    "name": "Santa Sofia",
+    "lines": [
+      "m4"
+    ],
+    "isInterchange": false,
+    "lat": 45.456267,
+    "lon": 9.18818,
+    "poi": [],
+    "sourceIds": [
+      "879"
+    ]
+  },
+  {
+    "id": "segesta",
+    "name": "Segesta",
+    "lines": [
+      "m5"
+    ],
+    "isInterchange": false,
+    "lat": 45.4763587,
+    "lon": 9.137894,
+    "poi": [],
+    "sourceIds": [
+      "905"
+    ]
+  },
+  {
+    "id": "segneri",
+    "name": "Segneri",
+    "lines": [
+      "m4"
+    ],
+    "isInterchange": false,
+    "lat": 45.446535,
+    "lon": 9.130565,
+    "poi": [],
+    "sourceIds": [
+      "871"
+    ]
+  },
+  {
+    "id": "sesto-1-maggio-fs",
+    "name": "Sesto 1 Maggio FS",
+    "lines": [
+      "m1"
+    ],
+    "isInterchange": false,
+    "lat": 45.5416912,
+    "lon": 9.2383334,
+    "poi": [],
+    "sourceIds": [
+      "904"
+    ]
+  },
+  {
+    "id": "sesto-marelli",
+    "name": "Sesto Marelli",
+    "lines": [
+      "m1"
+    ],
+    "isInterchange": false,
+    "lat": 45.5234771,
+    "lon": 9.2279615,
+    "poi": [],
+    "sourceIds": [
+      "903"
+    ]
+  },
+  {
+    "id": "sesto-rondo",
+    "name": "Sesto Rondò",
+    "lines": [
+      "m1"
+    ],
+    "isInterchange": false,
+    "lat": 45.5341593,
+    "lon": 9.2312458,
+    "poi": [],
+    "sourceIds": [
+      "902"
+    ]
+  },
+  {
+    "id": "sforza-policlinico",
+    "name": "Sforza-Policlinico",
+    "lines": [
+      "m4"
+    ],
+    "isInterchange": false,
+    "lat": 45.45972,
+    "lon": 9.195465,
+    "poi": [],
+    "sourceIds": [
+      "878"
+    ]
+  },
+  {
+    "id": "sondrio",
+    "name": "Sondrio",
+    "lines": [
+      "m3"
+    ],
+    "isInterchange": false,
+    "lat": 45.4899902,
+    "lon": 9.2005584,
+    "poi": [],
+    "sourceIds": [
+      "900"
+    ]
+  },
+  {
+    "id": "stazione-forlanini",
+    "name": "Stazione Forlanini",
+    "lines": [
+      "m4"
+    ],
+    "isInterchange": false,
+    "lat": 45.4643131,
+    "lon": 9.2363498,
+    "poi": [],
+    "sourceIds": [
+      "886"
+    ]
+  },
+  {
+    "id": "susa",
+    "name": "Susa",
+    "lines": [
+      "m4"
+    ],
+    "isInterchange": false,
+    "lat": 45.4680691,
+    "lon": 9.2248844,
+    "poi": [],
+    "sourceIds": [
+      "884"
+    ]
+  },
+  {
+    "id": "tolstoj",
+    "name": "Tolstoj",
+    "lines": [
+      "m4"
+    ],
+    "isInterchange": false,
+    "lat": 45.453597,
+    "lon": 9.148017,
+    "poi": [],
+    "sourceIds": [
+      "872"
+    ]
+  },
+  {
+    "id": "tre-torri",
+    "name": "Tre Torri",
+    "lines": [
+      "m5"
+    ],
+    "isInterchange": false,
+    "lat": 45.4781402,
+    "lon": 9.1566753,
+    "poi": [],
+    "sourceIds": [
+      "889"
+    ]
+  },
+  {
+    "id": "tricolore",
+    "name": "Tricolore",
+    "lines": [
+      "m4"
+    ],
+    "isInterchange": false,
+    "lat": 45.4679042,
+    "lon": 9.2077709,
+    "poi": [],
+    "sourceIds": [
+      "882"
+    ]
+  },
+  {
+    "id": "turati",
+    "name": "Turati",
+    "lines": [
+      "m3"
+    ],
+    "isInterchange": false,
+    "lat": 45.4750407,
+    "lon": 9.1947067,
+    "poi": [],
+    "sourceIds": [
+      "899"
+    ]
+  },
+  {
+    "id": "turro",
+    "name": "Turro",
+    "lines": [
+      "m1"
+    ],
+    "isInterchange": false,
+    "lat": 45.5004455,
+    "lon": 9.2210047,
+    "poi": [],
+    "sourceIds": [
+      "898"
+    ]
+  },
+  {
+    "id": "udine",
+    "name": "Udine",
+    "lines": [
+      "m2"
+    ],
+    "isInterchange": false,
+    "lat": 45.4912044,
+    "lon": 9.2369964,
+    "poi": [],
+    "sourceIds": [
+      "897"
+    ]
+  },
+  {
+    "id": "uruguay",
+    "name": "Uruguay",
+    "lines": [
+      "m1"
+    ],
+    "isInterchange": false,
+    "lat": 45.4937169,
+    "lon": 9.1205459,
+    "poi": [],
+    "sourceIds": [
+      "896"
+    ]
+  },
+  {
+    "id": "vetra",
+    "name": "Vetra",
+    "lines": [
+      "m4"
+    ],
+    "isInterchange": false,
+    "lat": 45.457128,
+    "lon": 9.18232,
+    "poi": [],
+    "sourceIds": [
+      "880"
+    ]
+  },
+  {
+    "id": "villa-fiorita",
+    "name": "Villa Fiorita",
+    "lines": [
+      "m2"
+    ],
+    "isInterchange": false,
+    "lat": 45.5207398,
+    "lon": 9.3459714,
+    "poi": [],
+    "sourceIds": [
+      "895"
+    ]
+  },
+  {
+    "id": "villa-pompea",
+    "name": "Villa Pompea",
+    "lines": [
+      "m2"
+    ],
+    "isInterchange": false,
+    "lat": 45.5278485,
+    "lon": 9.3849744,
+    "poi": [],
+    "sourceIds": [
+      "894"
+    ]
+  },
+  {
+    "id": "villa-san-giovanni",
+    "name": "Villa San Giovanni",
+    "lines": [
+      "m1"
+    ],
+    "isInterchange": false,
+    "lat": 45.5174545,
+    "lon": 9.2261302,
+    "poi": [],
+    "sourceIds": [
+      "893"
+    ]
+  },
+  {
+    "id": "vimodrone",
+    "name": "Vimodrone",
+    "lines": [
+      "m2"
+    ],
+    "isInterchange": false,
+    "lat": 45.5157833,
+    "lon": 9.2859891,
+    "poi": [],
+    "sourceIds": [
+      "892"
+    ]
+  },
+  {
+    "id": "wagner",
+    "name": "Wagner",
+    "lines": [
+      "m1"
+    ],
+    "isInterchange": false,
+    "lat": 45.4679501,
+    "lon": 9.1559144,
+    "poi": [],
+    "sourceIds": [
+      "891"
+    ]
+  },
+  {
+    "id": "zara",
+    "name": "Zara",
+    "lines": [
+      "m3",
+      "m5"
+    ],
+    "isInterchange": true,
+    "lat": 45.4926644,
+    "lon": 9.1926011,
+    "poi": [],
+    "sourceIds": [
+      "890"
+    ]
+  }
+]
